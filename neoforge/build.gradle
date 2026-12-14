@@ -44,9 +44,13 @@ neoForge {
             if (project.hasProperty('sexmod.devScene')) {
                 systemProperty 'sexmod.devScene', project.property('sexmod.devScene').toString()
             }
-            // -Psexmod.devGirl=<entity id> picks the girl (default jenny).
-            if (project.hasProperty('sexmod.devGirl')) {
-                systemProperty 'sexmod.devGirl', project.property('sexmod.devGirl').toString()
+            // -Psexmod.devGirl=<entity id> picks the girl (default jenny); -Psexmod.devShots=<ticks>
+            // (comma-separated client ticks) and -Psexmod.devThird/devFront=<tick> set the
+            // screenshots and camera switches.
+            ['sexmod.devGirl', 'sexmod.devShots', 'sexmod.devThird', 'sexmod.devFront', 'sexmod.devFaster'].each { String key ->
+                if (project.hasProperty(key)) {
+                    systemProperty key, project.property(key).toString()
+                }
             }
             if (project.hasProperty('sexmod.devWorld')) {
                 programArguments.addAll('--quickPlaySingleplayer', project.property('sexmod.devWorld').toString())

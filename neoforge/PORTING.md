@@ -59,9 +59,22 @@ already found, and the plan for the remaining work. Update it as you go.
   invulnerable husk next to her and then 12 blocks away, opens the equipment menu, downs her and
   saves `run/screenshots/companion-<step>.png`. Its steps count her own ticks, not server ticks.
 
-  `-Psexmod.devGirl=ellie` spawns Ellie instead of Jenny. With a bed option (`cowgirl`,
-  `missionary`) the hook places a bed four blocks ahead, and once she sits waiting it moves the
-  player next to her, which starts the scene.
+  `-Psexmod.devGirl=<entity id>` (`ellie`, `bia`, `slime_girl`, `bee`, `luna`, `allie`) spawns
+  that girl instead of Jenny; `allie` is summoned as by the lamp's second wish. Outside the
+  companion preview a bed is always placed four blocks ahead. Once she waits at a bed (Ellie,
+  Bia, Luna, Jenny's doggy, the slime bed) the hook moves the player next to her, which starts
+  the scene. Other properties, all passed through by `runClient`:
+  - `-Psexmod.devScene=talk>anal`: steps separated by `>` are picked one after another,
+    whenever she offers the next one (Bia's talk menu). Once every step is picked the hook stops
+    aiming the player and closes any menu left open.
+  - `-Psexmod.devShots=150,300,...`: screenshot ticks (client ticks); it quits 100 ticks after
+    the last one. `-Psexmod.devThird=<tick>` and `-Psexmod.devFront=<tick>` switch the camera.
+    A screenshot on the same tick as the switch still shows the old view.
+  - `-Psexmod.devFaster=<tick>`: sends the sneak input every 8 ticks for 160 ticks from then.
+  - `-Psexmod.devScene=fly` sends her up into the air and back every 200 ticks (the Bee);
+    `-Psexmod.devScene=tame` tames the Bee.
+  Copy the world afresh before every run: the client saves it on exit, and a girl from the
+  previous run is still there next time.
 
   Preview traps:
   - A fresh `run/options.txt` shows the accessibility onboarding screen, which blocks
@@ -207,8 +220,8 @@ animation (not ported: 1.12.2 faked the item use count), the run animation thres
      and `onKeyframe` (a port of the 1.12.2 sound listener; state changes stay on the server).
    - Bed scenes: `leadToBed(partner, poses, firstAction)` finds the nearest free sit pose with
      `BedSearch`, walks her there, seats her with physics off and starts the action. Poses come
-     from each girl's 1.12.2 bed code: `BED_END` (Ellie), `BED_EDGE` and `BED_EDGE_ALONG` (Bia).
-     Jenny's doggy still starts in place. `stepForward` moves a seated girl onto the bed.
+     from each girl's 1.12.2 bed code: `BED_END` (Ellie), `BED_EDGE` and `BED_EDGE_ALONG` (Bia),
+     `BED_EDGE` also for Luna and Jenny's doggy. `stepForward` moves a seated girl onto the bed.
    - The partner joins a waiting bed scene with `partnerJoined(distance, delayTicks)`.
    - A menu step inside a scene (Bia's talk -> anal/doggy): `partnerMenuDuring(action)` lets the
      partner (only) through `refusalFor`, opens the menu on the partner's client when that action
@@ -221,7 +234,10 @@ animation (not ported: 1.12.2 faked the item use count), the run animation thres
    - Flying girls (Bee): `FlyingMoveControl` + `FlyingPathNavigation`; the door goal is only
      added for ground navigation.
    - Turn the partner with `turnPartner(yaw, pitch)` when a scene starts, where 1.12.2 set
-     `rotationYaw`. The first-person camera uses the partner's own rotation.
+     `rotationYaw`. The first-person camera uses the partner's own rotation. Check the yaw in the
+     preview: the camera sits at the rig's `Head2`, and when that is in front of her (the
+     `pov` in the `[devScene]` lines lies along her heading) the partner faces her heading
+     reversed (180), even where the animation turns her round (Allie's reverse cowgirl).
    - A loop with variants uses `DATA_VARIANT`, re-rolled on the server. An input loop whose
      variant changes each cycle (Luna's `TOUCH_BOOBS_SLOW`) keeps its animation length, re-rolls
      on `isLastTick` and calls `restartActionTimer()`.

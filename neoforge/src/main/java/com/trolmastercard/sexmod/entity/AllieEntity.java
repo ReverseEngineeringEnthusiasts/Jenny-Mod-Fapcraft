@@ -260,7 +260,10 @@ public class AllieEntity extends BaseGirlEntity {
     /** 1.12.2 {@code deepthroat_prepareDone}: the chosen scene starts with the partner in her rig. */
     private Action startScene() {
         if (REVERSE_COWGIRL.equals(this.getSceneId())) {
-            this.turnPartner(0.0F, 30.0F); // under her, looking the way she faces
+            // The rig lays the partner in front of her and turns her around in the animation, so
+            // the partner faces her heading reversed, as for deepthroat. 1.12.2 left the player's
+            // view as it was when she was summoned (facing her); 20 down frames her in the preview.
+            this.turnPartner(180.0F, 20.0F);
             return Action.REVERSE_COWGIRL_START;
         }
         this.turnPartner(180.0F, 30.0F); // 1.12.2: facing her, pitch 30

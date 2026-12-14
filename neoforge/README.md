@@ -70,7 +70,7 @@ At a glance (December 2026):
 |---|---|
 | Scene engine, server validation, partner rendering, HUD, controls | Done |
 | Companion systems (follow, home, equipment, armor, combat, downed) | Done |
-| Jenny | Done (doggy starts in place, without a bed) |
+| Jenny | Done |
 | Ellie | Done |
 | Bia | Done |
 | Slime girl | Done, scenes from her menu (pregnancy, wild slimes and hopping not ported) |
@@ -88,7 +88,9 @@ replaced by two payloads that the server validates.
 Ported:
 - Jenny: entity, attributes, spawn egg, GeckoLib 5 renderer with the dressed and nude
   models, movement/action/eyes animation controllers, and the action menu (blowjob,
-  boobjob, doggy, strip/dress up, at the 1.12.2 prices).
+  boobjob, doggy, strip/dress up, at the 1.12.2 prices). For doggy she walks to the free side
+  of the nearest bed after the payment (or says there is no bed in sight), undresses and climbs
+  on, and it starts once the partner steps up within a block behind her.
 - Scene flow for all of Jenny's options. Holding sneak keeps the fast loop going (she
   drops back to the slow loop one cycle after you let go), jump finishes once the meter is
   full, Right Shift (rebindable) leaves, and walking more than 12 blocks away ends the scene.
@@ -141,7 +143,7 @@ Ported:
   (with its three slow and three fast variants). She leaves once the wish is done, when the
   player leaves the scene, or after a minute without a choice. Over sand she panics and leaves.
 - Tests: `SceneTimingsTest`, `LegacyGeckoAssetsTest` (GeckoLib 5 bakes Jenny's and Ellie's
-  files) and 57 GameTests covering scene flow, hijacking by other players, range, unknown options,
+  files) and 59 GameTests covering scene flow, hijacking by other players, range, unknown options,
   owners, prices, the sneak/jump loop rules, every companion command and its refusals, the
   equipment slot rules, downed/revive, regeneration and a fight, and Ellie's options by
   outfit, the carry loop and its variants, dress up, refusals during a scene, no bed, and both
@@ -150,7 +152,8 @@ Ported:
   from the menu only (standing next to them starts nothing), Bee's taming and her chest;
   Luna's fish prices, touching with its variants, head pat, no bed, the bed scene and creepers;
   Allie's lamp (summon, wishes used, empty lamp, one Allie at a time), the menu step (summoner
-  only, only then), the rich wish, both scenes, sending her away and the sand panic.
+  only, only then), the rich wish, both scenes, sending her away and the sand panic; Jenny's
+  doggy with and without a bed.
 
 Checked by hand: a dev client under Xvfb (software GL) ran the blowjob scene; screenshots
 show the rig, partner skin, hidden real body, first-person view and HUD as intended. The
@@ -167,18 +170,33 @@ missionary and the carry). Not checked for Ellie: her sounds, her combat poses a
 positions, armor on her model, and the front third-person camera during scenes (it ends up
 inside her model).
 
-Bia, the slime girl, Bee, Luna and Allie have **not** been checked in the preview client yet: only their
-GameTests (server logic) and the GeckoLib bake test (their files load) ran. Their rendering,
-camera angles (`turnPartner` values were chosen from the 1.12.2 code, not looked at), bone
-hiding, sounds, the Bee's flight Luna's walk/run/fly switch, Allie's lamp in hand and her shrinking are unverified. The plan is to port every girl first and
-then check and fix each one in the preview.
+The other girls were checked the same way (`-Psexmod.devGirl=<id>`, see `PORTING.md`):
+- Luna, `sex`: she eats the fish, walks to the bed, sits at its edge; the partner joins and
+  the cowgirl scene plays face to face, slow and fast, nude, with the bed under them in the
+  third-person and front views.
+- Bia, `talk>anal` and `talk>doggy`: the talk menu step, the walk to the bed, the prone scene
+  seen over her back towards the pillow (pitch 40) and doggy on the bed (pitch 60), soft and
+  hard loops.
+- Slime girl, `doggy`: her slime bed appears under her (it is part of her rig), the partner
+  joins and the scene runs slow and fast. Pitch 60 is the 1.12.2 value; at it the partner's own
+  shoulders take up much of the lower screen.
+- Bee, `sex` (she faces the partner, who keeps his view, as in 1.12.2), `fly` (she climbs about
+  seven blocks and comes back down in her hovering pose) and `tame`.
+- Allie, `deepthroat` and `reversecowgirl` after the lamp's second wish: her intro, her menu,
+  and both scenes from the partner's view. Fixed: reverse cowgirl turned the partner the wrong
+  way (now 180 from her heading, pitch 20, like deepthroat's 180/30).
+- Jenny, `doggy`: added the bed search 1.12.2 had (see her entry under "Ported"); before, it
+  started wherever she stood, and sneak or jump started it from any distance.
+Not checked: sounds, the Bee's chest close up (it is a small box under her arm; the rule that it
+shows only while she is tame and idle is 1.12.2's), Luna's walk/run switch and head pat, Allie's
+lamp in hand, her rich wish and her shrinking, Bia's head pat, and the slime girl's blowjob.
 
 Not ported yet, or known problems:
 - Nothing has run on a multiplayer server with real clients yet; the GameTests use mock
   players. There is no CI for the port, so build and test it by hand before merging.
 - Player skin tinting is approximated: the rig parts that sampled the skin's unused corner
   use the mod's skin and blush tones from `textures/entity/partner_tint.png`.
-- The horny potion and the bed search for doggy.
+- The horny potion.
 - The other girls, the kobold tribes, Galath, items, world generation, commands, custom
   models and the guide book.
 

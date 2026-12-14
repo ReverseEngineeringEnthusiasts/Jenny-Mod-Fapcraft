@@ -25,13 +25,16 @@ import java.util.Set;
  * <pre>
  * blowjob  PAYMENT -> STARTBLOWJOB -> SUCKBLOWJOB <-> THRUSTBLOWJOB -> CUMBLOWJOB
  * boobjob  PAYMENT -> [STRIP] -> PAIZURI_START -> PAIZURI_SLOW <-> PAIZURI_FAST -> PAIZURI_CUM
- * doggy    PAYMENT -> STARTDOGGY -> WAITDOGGY -> DOGGYSTART -> DOGGYSLOW <-> DOGGYFAST -> DOGGYCUM
+ * doggy    PAYMENT -> walk to bed -> STARTDOGGY -> WAITDOGGY -> (partner close) DOGGYSTART
+ *          -> DOGGYSLOW <-> DOGGYFAST -> DOGGYCUM
  * strip    PAYMENT -> STRIP            dressup  STRIP (no partner, free)
  * </pre>
  * Sneak toggles the slow/fast loop, jump finishes. Prices match 1.12.2.
  */
 public class JennyEntity extends BaseGirlEntity {
     public static final String ANIMATION_FILE = "jenny/jenny";
+    /** How close the partner must come while she waits on the bed for doggy to start. */
+    public static final double JOIN_DISTANCE = 1.0;
 
     /** Action -> animation name and whether it loops. */
     private static final Map<Action, Anim> ANIMATIONS = new EnumMap<>(Action.class);
@@ -140,7 +143,7 @@ public class JennyEntity extends BaseGirlEntity {
             case PAYMENT -> switch (scene) {
                 case "blowjob" -> Action.STARTBLOWJOB;
                 case "boobjob" -> this.isDressed() ? Action.STRIP : Action.PAIZURI_START;
-                case "doggy" -> Action.STARTDOGGY;
+                case "doggy" -> Action.NULL; // she walks to the bed first: see goToBed
                 case "strip" -> Action.STRIP;
                 default -> Action.NULL;
             };
@@ -161,9 +164,56 @@ public class JennyEntity extends BaseGirlEntity {
 
     @Override
     protected void onActionTick(Action action, int ticks) {
-        if (action == Action.STRIP && this.isKeyframe(action, ticks, "becomeNude")) {
-            this.setDressed(!this.isDressed());
+        switch (action) {
+            case STRIP -> {
+                if (this.isKeyframe(action, ticks, "becomeNude")) {
+                    this.setDressed(!this.isDressed());
+                }
+            }
+            case PAYMENT -> {
+                if ("doggy".equals(this.getSceneId()) && this.isLastTick(action, ticks)) { // paymentDone
+                    this.goToBed();
+                }
+            }
+            case STARTDOGGY -> {
+                if (ticks == 0) {
+                    // 1.12.2 had her strip first when she was dressed (outfit index 0 for doggy);
+                    // she stays undressed afterwards, as after a strip
+                    this.setDressed(false);
+                }
+            }
+            case WAITDOGGY -> {
+                // 1.12.2 snapInPending: the scene starts once the partner steps up behind her
+                if (this.partnerJoined(JOIN_DISTANCE, 0)) {
+                    this.turnPartner(0.0F, 60.0F); // 1.12.2 positionPlayerRelative(0, 0, 0.4, 0, 60)
+                    this.setCurrentAction(Action.DOGGYSTART);
+                }
+            }
+            default -> {
+            }
         }
+    }
+
+    /**
+     * After the payment: walk to the free side of the nearest bed and climb on (1.12.2
+     * {@code goToSexBed}, same side table as Bia's and Luna's bed edge), or say there is none.
+     */
+    private void goToBed() {
+        if (!(this.getPartner() instanceof ServerPlayer partner)
+                || !this.leadToBed(partner, BedSearch.BED_EDGE, Action.STARTDOGGY)) {
+            this.noBed();
+            this.endScene();
+        }
+    }
+
+    private void noBed() {
+        this.speak("jenny.dialogue.nobedinsight");
+        this.serverSound(J + "hmph", 2, 1.0F);
+    }
+
+    @Override
+    protected void onBedUnreachable() {
+        this.noBed();
     }
 
     @Override
@@ -180,9 +230,7 @@ public class JennyEntity extends BaseGirlEntity {
     protected void onSceneInput(ServerPlayer partner, SceneInput input) {
         Action current = this.getCurrentAction();
         if (input == SceneInput.FASTER) {
-            if (current == Action.WAITDOGGY) {
-                this.setCurrentAction(Action.DOGGYSTART);
-            } else if (!this.requestFaster(Action.SUCKBLOWJOB, Action.THRUSTBLOWJOB)
+            if (!this.requestFaster(Action.SUCKBLOWJOB, Action.THRUSTBLOWJOB)
                     && !this.requestFaster(Action.PAIZURI_SLOW, Action.PAIZURI_FAST)) {
                 this.requestFaster(Action.DOGGYSLOW, Action.DOGGYFAST);
             }
@@ -194,7 +242,6 @@ public class JennyEntity extends BaseGirlEntity {
                 case SUCKBLOWJOB, THRUSTBLOWJOB -> Action.CUMBLOWJOB;
                 case PAIZURI_SLOW, PAIZURI_FAST -> Action.PAIZURI_CUM;
                 case DOGGYSLOW, DOGGYFAST -> Action.DOGGYCUM;
-                case WAITDOGGY -> Action.DOGGYSTART;
                 default -> null;
             };
             case LEAVE -> null;
