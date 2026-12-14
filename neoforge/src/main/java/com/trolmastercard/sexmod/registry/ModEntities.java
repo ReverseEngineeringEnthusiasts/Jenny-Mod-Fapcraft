@@ -2,8 +2,11 @@ package com.trolmastercard.sexmod.registry;
 
 import com.trolmastercard.sexmod.Fapcraft;
 import com.trolmastercard.sexmod.entity.BaseGirlEntity;
+import com.trolmastercard.sexmod.entity.BeeGirlEntity;
+import com.trolmastercard.sexmod.entity.BiaEntity;
 import com.trolmastercard.sexmod.entity.EllieEntity;
 import com.trolmastercard.sexmod.entity.JennyEntity;
+import com.trolmastercard.sexmod.entity.SlimeGirlEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
@@ -22,11 +25,29 @@ public final class ModEntities {
             "ellie", EllieEntity::new, MobCategory.CREATURE,
             builder -> builder.sized(0.49F, 1.95F).eyeHeight(1.9F).clientTrackingRange(10));
 
+    // 1.12.2: setSize(0.49F, 1.65F); the NPC kept the default eye height (0.85 of the height).
+    public static final DeferredHolder<EntityType<?>, EntityType<BiaEntity>> BIA = ENTITIES.registerEntityType(
+            "bia", BiaEntity::new, MobCategory.CREATURE,
+            builder -> builder.sized(0.49F, 1.65F).eyeHeight(1.4F).clientTrackingRange(10));
+
+    // 1.12.2: the shared girl size and eye height. "slime_girl" keeps vanilla's "slime" name free.
+    public static final DeferredHolder<EntityType<?>, EntityType<SlimeGirlEntity>> SLIME_GIRL = ENTITIES.registerEntityType(
+            "slime_girl", SlimeGirlEntity::new, MobCategory.CREATURE,
+            builder -> builder.sized(0.49F, 1.95F).eyeHeight(1.64F).clientTrackingRange(10));
+
+    // 1.12.2: setSize(0.3F, 1.5F); the player form's eye height 1.3.
+    public static final DeferredHolder<EntityType<?>, EntityType<BeeGirlEntity>> BEE = ENTITIES.registerEntityType(
+            "bee", BeeGirlEntity::new, MobCategory.CREATURE,
+            builder -> builder.sized(0.3F, 1.5F).eyeHeight(1.3F).clientTrackingRange(10));
+
     private ModEntities() {
     }
 
     static void registerAttributes(EntityAttributeCreationEvent event) {
         event.put(JENNY.get(), BaseGirlEntity.createAttributes().build());
         event.put(ELLIE.get(), BaseGirlEntity.createAttributes().build());
+        event.put(BIA.get(), BaseGirlEntity.createAttributes().build());
+        event.put(SLIME_GIRL.get(), BaseGirlEntity.createAttributes().build());
+        event.put(BEE.get(), BeeGirlEntity.createBeeAttributes().build());
     }
 }

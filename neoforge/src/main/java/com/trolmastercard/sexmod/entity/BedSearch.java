@@ -42,6 +42,26 @@ public final class BedSearch {
             new Pose(new Vec3(-0.18, 0.0, 0.5), new BlockPos(-1, 0, 0), new BlockPos(1, 0, 0), -90.0F),
             new Pose(new Vec3(1.18, 0.0, 0.5), new BlockPos(1, 0, 0), new BlockPos(-1, 0, 0), 90.0F));
 
+    /**
+     * Bia's anal poses (1.12.2 {@code BiaEntity.BED_OFFSETS} with {@code findNearestBedVector}):
+     * on the edge of any bed block with a free side, facing the bed.
+     */
+    public static final List<Pose> BED_EDGE = List.of(
+            new Pose(new Vec3(0.5, 0.0, -0.5), new BlockPos(0, 0, -1), BlockPos.ZERO, 0.0F),
+            new Pose(new Vec3(0.5, 0.0, 1.5), new BlockPos(0, 0, 1), BlockPos.ZERO, 180.0F),
+            new Pose(new Vec3(-0.5, 0.0, 0.5), new BlockPos(-1, 0, 0), BlockPos.ZERO, -90.0F),
+            new Pose(new Vec3(1.5, 0.0, 0.5), new BlockPos(1, 0, 0), BlockPos.ZERO, 90.0F));
+
+    /**
+     * Bia's prone doggy poses (the same offsets with {@code getBedVector}): the bed must go on past
+     * the block, so she can lie along it.
+     */
+    public static final List<Pose> BED_EDGE_ALONG = List.of(
+            new Pose(new Vec3(0.5, 0.0, -0.5), new BlockPos(0, 0, -1), new BlockPos(0, 0, 1), 0.0F),
+            new Pose(new Vec3(0.5, 0.0, 1.5), new BlockPos(0, 0, 1), new BlockPos(0, 0, -1), 180.0F),
+            new Pose(new Vec3(-0.5, 0.0, 0.5), new BlockPos(-1, 0, 0), new BlockPos(1, 0, 0), -90.0F),
+            new Pose(new Vec3(1.5, 0.0, 0.5), new BlockPos(1, 0, 0), new BlockPos(-1, 0, 0), 90.0F));
+
     private BedSearch() {
     }
 

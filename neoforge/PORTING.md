@@ -198,26 +198,35 @@ animation (not ported: 1.12.2 faked the item use count), the run animation thres
 
 ## After companions
 
-1. The other NPC girls: Bia, the slime girl, Bee, Luna (the cat girl) and Allie. Ellie is done
-   (`EllieEntity`, `EllieGameTests`).
-   Manglelie is not ported (see `CONTENT-EXCLUSIONS.md`). The slime girl and Bee get an
-   opt-in menu instead of their proximity triggers. Each has a `docs/characters/<name>.md` reference (animations, keyframes, dialogue,
-   sounds, bone groups, quirks).
-   - The pattern is `JennyEntity`: an animation table, options, a `nextAfter` graph, `slowFor`
-     and `onKeyframe`.
-   - Bed scenes: `leadToBed(partner, poses, firstAction)` in `BaseGirlEntity` finds the nearest
-     free sit pose with `BedSearch`, walks her there (path, then straight for the last two
-     blocks, because the path ends next to the bed), seats her with physics off and starts the
-     action. Physics come back when the scene ends. Each girl brings her own table of
-     `BedSearch.Pose`: Ellie uses `BED_END` from 1.12.2's `getRandomSitPose`. Bia, Luna and
-     Jenny's doggy (which still starts in place) need tables from their own 1.12.2 bed code.
+1. The other NPC girls. Done: Ellie, Bia, the slime girl, Bee (`<Name>Entity`, `<Name>GameTests`).
+   Left: Luna (the cat girl) and Allie. Manglelie is not ported (see `CONTENT-EXCLUSIONS.md`).
+   Each has a `docs/characters/<name>.md` reference (animations, keyframes, dialogue, sounds,
+   bone groups, quirks).
+   - The pattern is `BiaEntity` / `BeeGirlEntity`: an `AnimTable` (action -> animation), options,
+     a `nextAfter` graph, `actionLength` (input loops return empty), `slowFor`, `onSceneInput`
+     and `onKeyframe` (a port of the 1.12.2 sound listener; state changes stay on the server).
+   - Bed scenes: `leadToBed(partner, poses, firstAction)` finds the nearest free sit pose with
+     `BedSearch`, walks her there, seats her with physics off and starts the action. Poses come
+     from each girl's 1.12.2 bed code: `BED_END` (Ellie), `BED_EDGE` and `BED_EDGE_ALONG` (Bia).
+     Jenny's doggy still starts in place. `stepForward` moves a seated girl onto the bed.
+   - The partner joins a waiting bed scene with `partnerJoined(distance, delayTicks)`.
+   - A menu step inside a scene (Bia's talk -> anal/doggy): `partnerMenuDuring(action)` lets the
+     partner (only) through `refusalFor`, opens the menu on the partner's client when that action
+     starts, and `sceneOptions` returns the choices while `isInScene()`.
+   - To act on an action's last tick instead of `nextAfter`, use `isLastTick` (a `*Done`
+     keyframe is the last tick, so `isKeyframe(..., "xDone")` never fires).
+   - Per-state bone hiding: override `hiddenBones()` (`HiddenBonesLayer`).
+   - Companion hooks: `isCompanionType()` (slime: never; bee: once tame), `fightsAndRides()`,
+     `hasEquipment()`, `companionDialogue`, `companionSound`, `onArriveHome`, `chatLine`.
+   - Flying girls (Bee): `FlyingMoveControl` + `FlyingPathNavigation`; the door goal is only
+     added for ground navigation.
    - Turn the partner with `turnPartner(yaw, pitch)` when a scene starts, where 1.12.2 set
      `rotationYaw`. The first-person camera uses the partner's own rotation.
-   - A loop with variants (Ellie's `carry_slow1..4`) uses `DATA_VARIANT`, re-rolled on the
-     server at the variant's keyframe with `restartActionTimer()`.
-   - Requests are refused during a scene, the partner's included. The partner leaves with the
-     scene key.
-   - Fix `relative_to` first for Allie.
+   - A loop with variants uses `DATA_VARIANT`, re-rolled on the server.
+   - Spawn eggs: recolour Jenny's egg texture with the 1.12.2 egg colours
+     (`registerSpawnEntity` in the legacy `ModEntities`); add the girl's folder to
+     `LegacyGeckoAssetsTest.PORTED`.
+   - Fix `relative_to` first for Allie (and Goblin, Galath).
 2. Goblin (queen, lair, throw), the Kobold tribes (`docs/systems/tribe-system.md`) and Galath,
    without the content excluded in `CONTENT-EXCLUSIONS.md`. Its "needs a decision" entries
    (Galath's taming and tamed scenes, the goblin thief's offer) wait for the owner.

@@ -7,6 +7,7 @@ import com.trolmastercard.sexmod.entity.JennyEntity;
 import com.trolmastercard.sexmod.entity.SceneInput;
 import com.trolmastercard.sexmod.registry.ModEntities;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.FunctionGameTestInstance;
@@ -19,6 +20,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.RegisterGameTestsEvent;
@@ -27,6 +32,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 import java.util.function.Consumer;
 
 /**
@@ -50,6 +57,9 @@ public final class ModGameTests {
         test("scene_input_drives_loops", 1800, ModGameTests::sceneInputDrivesLoops);
         CompanionGameTests.addAll();
         EllieGameTests.addAll();
+        BiaGameTests.addAll();
+        SlimeGirlGameTests.addAll();
+        BeeGirlGameTests.addAll();
     }
 
     private ModGameTests() {
@@ -249,6 +259,47 @@ public final class ModGameTests {
             helper.getLevel().getServer().getPlayerList().remove(player);
         }
         helper.succeed();
+    }
+
+    /**
+     * A bed with its foot at {@code foot} and its head one block south, on a stone floor. The
+     * test structure is a single block with nothing around it, so walking needs a floor. Tests
+     * with beds run in a batch of their own (beds are found up to 22 blocks away).
+     */
+    static void bed(GameTestHelper helper, BlockPos foot) {
+        for (int x = -2; x <= 5; x++) {
+            for (int z = -2; z <= 8; z++) {
+                helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE.defaultBlockState());
+            }
+        }
+        BlockState bed = Blocks.RED_BED.defaultBlockState().setValue(BedBlock.FACING, Direction.SOUTH);
+        helper.setBlock(foot, bed.setValue(BedBlock.PART, BedPart.FOOT));
+        helper.setBlock(foot.south(), bed.setValue(BedBlock.PART, BedPart.HEAD));
+    }
+
+    /** Removes the floor and bed again, then passes the test. */
+    static void doneWithBed(GameTestHelper helper, ServerPlayer... players) {
+        for (int x = -2; x <= 5; x++) {
+            for (int z = -2; z <= 8; z++) {
+                helper.setBlock(new BlockPos(x, 1, z), Blocks.AIR.defaultBlockState());
+                helper.setBlock(new BlockPos(x, 0, z), Blocks.AIR.defaultBlockState());
+            }
+        }
+        done(helper, players);
+    }
+
+    /**
+     * Checks {@code condition} every tick; once it holds, runs {@code then}. Fails with
+     * {@code what} and {@code state} if it does not hold within {@code timeout} ticks.
+     */
+    static void await(GameTestHelper helper, int timeout, String what, Supplier<String> state, BooleanSupplier condition, Runnable then) {
+        if (condition.getAsBoolean()) {
+            then.run();
+        } else if (timeout <= 0) {
+            helper.fail("timed out waiting for " + what + " (" + state.get() + ")");
+        } else {
+            helper.runAfterDelay(1, () -> await(helper, timeout - 1, what, state, condition, then));
+        }
     }
 
     private record Test(String name, int maxTicks, String batch) {

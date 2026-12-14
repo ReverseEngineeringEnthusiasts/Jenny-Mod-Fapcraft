@@ -72,12 +72,15 @@ At a glance (December 2026):
 | Companion systems (follow, home, equipment, armor, combat, downed) | Done |
 | Jenny | Done (doggy starts in place, without a bed) |
 | Ellie | Done |
-| Bia, slime girl, Bee, Luna, Allie | Not started (slime and Bee start from the menu, Allie needs the `relative_to` fix) |
+| Bia | Done |
+| Slime girl | Done, scenes from her menu (pregnancy, wild slimes and hopping not ported) |
+| Bee | Done, scene from her menu (natural spawning not ported) |
+| Luna, Allie | Not started (Allie needs the `relative_to` fix) |
 | Kobold tribes, goblins, Galath | Not started; parts need decisions (`CONTENT-EXCLUSIONS.md`) |
 | Manglelie, forced scenes, horny potion on NPC girls | Not ported on purpose |
 | Items (12 in 1.12.2), commands (5), world generation, natural spawns, `sexmod.json` config, player forms, custom models, guide book | Not started |
 
-Size: the port is 43 Java files (about 6,000 lines) against 351 files (about 69,000 lines) of
+Size (before Bia, slime girl and Bee): the port was 43 Java files (about 6,000 lines) against 351 files (about 69,000 lines) of
 decompiled 1.12.2 code. About 47 1.12.2 packets, many of them trusting the client, are
 replaced by two payloads that the server validates.
 
@@ -107,12 +110,30 @@ Ported:
   1.12.2 reached those only through the horny-potion hug, which is not ported (see
   `CONTENT-EXCLUSIONS.md`). The bed search (`BedSearch`) and the walk to the bed are shared
   code for the girls still to come.
+- Bia: entity, spawn egg, renderer (her leaves hidden under a helmet), her companion lines
+  (1.12.2 had them in the lang file only), the brown wool she drops, and her scenes: talk (her
+  menu then opens again for the partner with anal or doggy; she answers, then leads the partner
+  to the nearest bed), head pat and strip/dress up. At the bed the partner joins by standing
+  within 1 block for 22 ticks, as in 1.12.2.
+- Slime girl (`sexmod:slime_girl`): entity, spawn egg, renderer (the slime bed of her rig shows
+  only during doggy), and a menu with blowjob, doggy (on her slime bed, starting once the partner
+  comes within a block) and strip/dress up. 1.12.2 had no menu and locked in any player who came
+  close; walking near her does nothing here. Not ported yet: her pregnancy and the wild slime it
+  produces, her hopping (she walks), swamp spawning. As in 1.12.2 she has no lines, no companion
+  commands and no name tag.
+- Bee (`sexmod:bee`): a flying girl with a spawn egg and her one scene from the menu. Afterwards
+  she takes to the partner half the time (hearts) and becomes tame: a tame bee carries a
+  27-slot chest for her master and follows, goes home and takes a new home, but does not fight,
+  ride or wear equipment. A wild bee still flies up to a player now and then and shows hearts,
+  but nothing starts unless the player picks it (1.12.2 locked the player in).
 - Tests: `SceneTimingsTest`, `LegacyGeckoAssetsTest` (GeckoLib 5 bakes Jenny's and Ellie's
-  files) and 28 GameTests covering scene flow, hijacking by other players, range, unknown options,
+  files) and 44 GameTests covering scene flow, hijacking by other players, range, unknown options,
   owners, prices, the sneak/jump loop rules, every companion command and its refusals, the
   equipment slot rules, downed/revive, regeneration and a fight, and Ellie's options by
   outfit, the carry loop and its variants, dress up, refusals during a scene, no bed, and both
-  bed scenes from the walk to the start, leaving on the way included.
+  bed scenes from the walk to the start, leaving on the way included; Bia's talk menu step (partner
+  only, only then), both her bed scenes and head pat; the slime girl's and Bee's scenes starting
+  from the menu only (standing next to them starts nothing), Bee's taming and her chest.
 
 Checked by hand: a dev client under Xvfb (software GL) ran the blowjob scene; screenshots
 show the rig, partner skin, hidden real body, first-person view and HUD as intended. The
@@ -128,6 +149,12 @@ plays with the partner's first-person view on her (looking up for cowgirl, down 
 missionary and the carry). Not checked for Ellie: her sounds, her combat poses and weapon
 positions, armor on her model, and the front third-person camera during scenes (it ends up
 inside her model).
+
+Bia, the slime girl and Bee have **not** been checked in the preview client yet: only their
+GameTests (server logic) and the GeckoLib bake test (their files load) ran. Their rendering,
+camera angles (`turnPartner` values were chosen from the 1.12.2 code, not looked at), bone
+hiding, sounds and the Bee's flight are unverified. The plan is to port every girl first and
+then check and fix each one in the preview.
 
 Not ported yet, or known problems:
 - Nothing has run on a multiplayer server with real clients yet; the GameTests use mock

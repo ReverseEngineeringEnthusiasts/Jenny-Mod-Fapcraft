@@ -135,6 +135,10 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
      * requested option id is on offer.
      */
     public final List<GirlOption> options(Player player) {
+        if (this.isInScene()) {
+            // Mid-scene the partner only gets the choices the scene offers (see partnerMenuDuring).
+            return this.isPartner(player) ? List.copyOf(this.sceneOptions(player)) : List.of();
+        }
         List<GirlOption> options = new ArrayList<>(this.companionOptions(player));
         options.addAll(this.sceneOptions(player));
         return List.copyOf(options);
@@ -145,6 +149,39 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
 
     /** Start the scene for {@code option}. The player has already been validated and charged. */
     protected abstract void startOption(ServerPlayer player, GirlOption option);
+
+    /**
+     * Whether, during {@code action}, her partner chooses how the scene goes on from her menu
+     * (1.12.2: Bia's talk ends by opening a second menu). The partner's client opens the menu when
+     * the action starts, {@link #refusalFor} lets the partner through and {@link #sceneOptions}
+     * must then return the choices.
+     */
+    protected boolean partnerMenuDuring(Action action) {
+        return false;
+    }
+
+    /** CLIENT: bones of her rig not to draw right now (1.12.2 hid some per state in the model). */
+    public List<String> hiddenBones() {
+        return List.of();
+    }
+
+    /**
+     * Whether she offers the companion commands (follow, home, equipment). 1.12.2's slime girl,
+     * which was not an {@code AbstractGirlNpcEntity}, did not.
+     */
+    protected boolean isCompanionType() {
+        return true;
+    }
+
+    /** Whether, as a companion, she fights and rides along (1.12.2's bee only followed). */
+    public boolean fightsAndRides() {
+        return true;
+    }
+
+    /** Whether her companion menu has the equipment screen. */
+    protected boolean hasEquipment() {
+        return true;
+    }
 
     /** Called every server tick while {@code action} runs; {@code ticks} counts from 0. */
     protected void onActionTick(Action action, int ticks) {
@@ -227,6 +264,28 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         this.entityData.set(DATA_ACTION, action.ordinal());
         this.actionTicks = 0;
         this.fastRequested = false;
+        this.joinTicks = 0;
+    }
+
+    /** SERVER: ticks in a row the partner has stood close enough to join her (see partnerJoined). */
+    private int joinTicks;
+
+    /**
+     * SERVER: whether the partner has now stood within {@code distance} blocks of her (measured
+     * flat) for {@code delay} ticks in a row. Bed scenes wait for this before they start.
+     */
+    protected boolean partnerJoined(double distance, int delay) {
+        Player partner = this.getPartner();
+        if (partner == null) {
+            return false;
+        }
+        double dx = partner.getX() - this.getX();
+        double dz = partner.getZ() - this.getZ();
+        if (dx * dx + dz * dz > distance * distance) {
+            this.joinTicks = 0;
+            return false;
+        }
+        return ++this.joinTicks > delay;
     }
 
     /** SERVER: FASTER input. Slow loop -> its fast loop; during a fast loop, keep it going. */
@@ -282,6 +341,9 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
     private @Nullable ResourceKey<Level> homeDimension;
 
     private List<GirlOption> companionOptions(Player player) {
+        if (!this.isCompanionType()) {
+            return List.of();
+        }
         UUID master = this.getMaster();
         if (master == null) {
             return List.of(companion(FOLLOW));
@@ -295,7 +357,9 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         if (this.hasReachableHome()) {
             options.add(companion(GO_HOME));
         }
-        options.add(companion(EQUIPMENT));
+        if (this.hasEquipment()) {
+            options.add(companion(EQUIPMENT));
+        }
         return options;
     }
 
@@ -535,6 +599,10 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
             return Component.translatable("message.sexmod.not_your_girl", this.getDisplayName());
         }
         if (this.isInScene()) {
+            if (this.isPartner(player) && this.partnerMenuDuring(this.getCurrentAction())) {
+                return this.distanceToSqr(player) > INTERACT_RANGE * INTERACT_RANGE
+                        ? Component.translatable("message.sexmod.too_far") : null;
+            }
             return Component.translatable("message.sexmod.busy", this.getDisplayName());
         }
         if (!this.isCompanionFree() || this.isDowned()) {
@@ -634,6 +702,12 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         }
     }
 
+    /** SERVER: move her {@code blocks} along her heading, e.g. from the bed's edge onto it. */
+    protected void stepForward(double blocks) {
+        double yaw = Math.toRadians(this.getYRot());
+        this.setPos(this.getX() - Math.sin(yaw) * blocks, this.getY(), this.getZ() + Math.cos(yaw) * blocks);
+    }
+
     /** Whether she is still walking to the bed for a bed scene. */
     public boolean isWalkingToBed() {
         return this.bedSpot != null;
@@ -726,6 +800,7 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
     public void tick() {
         super.tick();
         if (!(this.level() instanceof ServerLevel level)) {
+            this.clientTick();
             return;
         }
         if (this.getHome().isEmpty()) {
@@ -797,6 +872,20 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         }
     }
 
+    /** CLIENT: the action the local partner's menu was last opened for. */
+    private Action menuOpenedFor = Action.NULL;
+
+    private void clientTick() {
+        Action action = this.getCurrentAction();
+        if (action != this.menuOpenedFor) {
+            this.menuOpenedFor = Action.NULL;
+            if (this.partnerMenuDuring(action) && this.isLocalPartner()) {
+                this.menuOpenedFor = action;
+                openActionScreen.accept(this);
+            }
+        }
+    }
+
     /** How long {@code action} runs before {@link #nextAfter}; empty for input-driven loops. */
     public OptionalInt actionLength(Action action) {
         if (action.length > 0) {
@@ -804,6 +893,15 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         }
         String animation = this.animationFor(action);
         return animation == null ? OptionalInt.of(1) : SceneTimings.doneTick(this.animationFile(), animation);
+    }
+
+    /**
+     * Whether {@code ticks} is the last tick of {@code action} before its timeline ends, i.e. the
+     * moment to act instead of {@link #nextAfter} (which would then not run).
+     */
+    protected boolean isLastTick(Action action, int ticks) {
+        OptionalInt length = this.actionLength(action);
+        return length.isPresent() && ticks + 1 >= length.getAsInt();
     }
 
     /** Ticks into {@code action}'s animation at which keyframe {@code event} fires. */
@@ -884,12 +982,17 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         if (!(this.level() instanceof ServerLevel level)) {
             return;
         }
-        Component line = Component.literal("<").append(this.getName()).append("> ").append(Component.translatable(key, args));
+        Component line = this.chatLine(Component.translatable(key, args));
         for (ServerPlayer player : level.players()) {
             if (player.distanceToSqr(this) <= CHAT_RANGE * CHAT_RANGE) {
                 player.sendSystemMessage(line);
             }
         }
+    }
+
+    /** How a line of hers shows in chat: {@code <girl> text}. */
+    protected Component chatLine(Component text) {
+        return Component.literal("<").append(this.getName()).append("> ").append(text);
     }
 
     /** {@code <girl> text} for a translation key. */
@@ -945,7 +1048,9 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         }
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new CompanionGoal(this));
-        this.goalSelector.addGoal(2, new OpenDoorGoal(this, true));
+        if (this.getNavigation() instanceof GroundPathNavigation) {
+            this.goalSelector.addGoal(2, new OpenDoorGoal(this, true)); // flying girls cannot use doors
+        }
         this.goalSelector.addGoal(3, new TemptGoal(this, 0.67,
                 stack -> stack.is(Items.EMERALD) || stack.is(Items.DIAMOND)
                         || stack.is(Items.GOLD_INGOT) || stack.is(Items.ENDER_PEARL), false) {

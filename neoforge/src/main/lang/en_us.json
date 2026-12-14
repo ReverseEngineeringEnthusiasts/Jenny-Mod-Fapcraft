@@ -17,5 +17,13 @@
   "ellie.dialogue.nobed": "no bed in sight...",
   "ellie.dialogue.hungry": "I'm hungry..",
   "ellie.dialogue.heh": "heh~",
-  "ellie.dialogue.residing": "Okay, I will be residing here then.."
+  "ellie.dialogue.residing": "Okay, I will be residing here then..",
+  "item.sexmod.bia_spawn_egg": "Bia Spawn Egg",
+  "bia.dialogue.comehere": "come here big boy~",
+  "bia.dialogue.livinghere": "I am living here now nya~",
+  "item.sexmod.slime_girl_spawn_egg": "Slime Girl Spawn Egg",
+  "entity.sexmod.slime_girl": "Slime girl",
+  "item.sexmod.bee_spawn_egg": "Bee Spawn Egg",
+  "bee.dialogue.gohome": "The bee flies home",
+  "action.names.chest": "Chest"
 }

@@ -6,16 +6,13 @@ import com.trolmastercard.sexmod.entity.GirlOption;
 import com.trolmastercard.sexmod.entity.SceneInput;
 import com.trolmastercard.sexmod.registry.ModEntities;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.block.BedBlock;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.phys.Vec3;
 
+import static com.trolmastercard.sexmod.gametest.ModGameTests.bed;
 import static com.trolmastercard.sexmod.gametest.ModGameTests.done;
+import static com.trolmastercard.sexmod.gametest.ModGameTests.doneWithBed;
 import static com.trolmastercard.sexmod.gametest.ModGameTests.player;
 import static com.trolmastercard.sexmod.gametest.ModGameTests.test;
 
@@ -47,32 +44,6 @@ final class EllieGameTests {
 
     private static boolean offers(EllieEntity ellie, ServerPlayer player, String id) {
         return ellie.options(player).stream().map(GirlOption::id).anyMatch(id::equals);
-    }
-
-    /**
-     * A bed with its foot at {@code foot} and its head one block south, on a stone floor. The
-     * test structure is a single block with nothing around it, so walking needs a floor.
-     */
-    private static void bed(GameTestHelper helper, BlockPos foot) {
-        for (int x = -2; x <= 5; x++) {
-            for (int z = -2; z <= 8; z++) {
-                helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE.defaultBlockState());
-            }
-        }
-        BlockState bed = Blocks.RED_BED.defaultBlockState().setValue(BedBlock.FACING, Direction.SOUTH);
-        helper.setBlock(foot, bed.setValue(BedBlock.PART, BedPart.FOOT));
-        helper.setBlock(foot.south(), bed.setValue(BedBlock.PART, BedPart.HEAD));
-    }
-
-    /** Removes the floor and bed again, then passes the test. */
-    private static void doneWithBed(GameTestHelper helper, ServerPlayer... players) {
-        for (int x = -2; x <= 5; x++) {
-            for (int z = -2; z <= 8; z++) {
-                helper.setBlock(new BlockPos(x, 1, z), Blocks.AIR.defaultBlockState());
-                helper.setBlock(new BlockPos(x, 0, z), Blocks.AIR.defaultBlockState());
-            }
-        }
-        done(helper, players);
     }
 
     private static void optionsFollowOutfit(GameTestHelper helper) {
