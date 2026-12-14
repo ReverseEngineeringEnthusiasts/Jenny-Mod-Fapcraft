@@ -11,6 +11,7 @@ public final class ModRegistries {
     public static void register(IEventBus modBus) {
         ModEntities.ENTITIES.register(modBus);
         ModItems.ITEMS.register(modBus);
+        ModSounds.SOUNDS.register(modBus);
         modBus.addListener(ModEntities::registerAttributes);
         modBus.addListener(ModItems::addToCreativeTabs);
         modBus.addListener(ModNetwork::register);

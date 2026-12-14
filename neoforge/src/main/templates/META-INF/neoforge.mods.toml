@@ -11,6 +11,9 @@ iconFile = "logo.png"
 authors = "Trolmastercard, Anonymous dev team, RealCrystalNight, ReverseEngineeringEnthusiasts"
 description = '''Adults only (18+). NeoForge port of the 1.12.2 Fapcraft mod.'''
 
+[[mixins]]
+config = "${mod_id}.mixins.json"
+
 [[dependencies.${mod_id}]]
 modId = "neoforge"
 type = "required"

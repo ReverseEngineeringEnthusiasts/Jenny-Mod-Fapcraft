@@ -8,5 +8,7 @@
   "message.sexmod.not_your_girl": "%s belongs to someone else.",
   "message.sexmod.too_far": "You are too far away.",
   "message.sexmod.cannot_afford": "You need %s for that.",
-  "message.sexmod.scene_controls": "Sneak: go faster  -  Jump: finish  -  Leave: walk away"
+  "message.sexmod.scene_controls": "Hold sneak: faster  -  Jump when the meter is full: finish  -  %s: leave",
+  "key.sexmod.leave_scene": "Leave scene",
+  "key.category.sexmod.main": "Fapcraft"
 }

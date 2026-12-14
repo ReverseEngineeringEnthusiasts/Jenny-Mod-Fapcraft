@@ -19,6 +19,16 @@ cd neoforge
 ./gradlew runClient          # dev client
 ```
 
+To look at a scene without playing it, the dev-only `src/dev` source set (never in the jar)
+has a preview hook. Copy a world into `run/saves/<name>`, then:
+
+```bash
+xvfb-run -a ./gradlew runClient -Psexmod.devScene=blowjob -Psexmod.devWorld=<name>
+```
+
+It makes the player creative at 0/0, spawns Jenny, starts the option, switches camera
+modes, saves `run/screenshots/scene-<tick>.png` and closes the game.
+
 The build downloads from `maven.neoforged.net`, Mojang's `piston-meta`/`piston-data`/
 `libraries.minecraft.net`/`resources.download.minecraft.net`, and GeckoLib's
 `dl.cloudsmith.io` maven.
@@ -58,17 +68,29 @@ Ported:
 - Jenny: entity, attributes, spawn egg, GeckoLib 5 renderer with the dressed and nude
   models, movement/action/eyes animation controllers, and the action menu (blowjob,
   boobjob, doggy, strip/dress up, at the 1.12.2 prices).
-- Scene flow for all of Jenny's options. Sneak toggles the slow and fast loop, jump
-  finishes, and walking more than 12 blocks away ends the scene.
+- Scene flow for all of Jenny's options. Holding sneak keeps the fast loop going (she
+  drops back to the slow loop one cycle after you let go), jump finishes once the meter is
+  full, Right Shift (rebindable) leaves, and walking more than 12 blocks away ends the scene.
+- Scene client side: the partner is drawn as the rig's `steve` body with their own skin
+  (slim or wide arms), their real model and first-person hand are hidden, the first-person
+  camera sits at the partner's eyes (or `boyCam` for actions made for it), movement and
+  attack/use clicks are locked, she and the partner face each other.
+- All of Jenny's sound and dialogue keyframes, the horny meter HUD and the black wipe.
+  Every legacy sound is registered from `sounds.json`.
 - Tests: `SceneTimingsTest`, `LegacyGeckoAssetsTest` (GeckoLib 5 bakes Jenny's files) and
   8 GameTests covering scene flow, hijacking by other players, range, unknown options,
-  owners and prices.
+  owners, prices and the sneak/jump loop rules.
+
+Checked by hand: a dev client under Xvfb (software GL) ran the blowjob scene; screenshots
+show the rig, partner skin, hidden real body, first-person view and HUD as intended. Not
+checked: sounds (no audio device in the container), slim-arm skins, other actions' poses.
 
 Not ported yet:
-- Scene choreography: snapping the player into position, camera and movement lock,
-  the player-model swap, and the cum meter.
-- Dialogue and sound keyframes (`stripMSG1`, `paymentMSG2`, ...), the horny potion and
-  the bed search for doggy.
+- Companion systems: following, home, equipment and armor bones (the `armor*` bones are
+  hidden until then), combat.
+- Player skin tinting is approximated: the rig parts that sampled the skin's unused corner
+  use the mod's skin and blush tones from `textures/entity/partner_tint.png`.
+- The horny potion and the bed search for doggy.
 - The other girls, the kobold tribes, Galath, items, world generation, commands, custom
   models and the guide book.
 

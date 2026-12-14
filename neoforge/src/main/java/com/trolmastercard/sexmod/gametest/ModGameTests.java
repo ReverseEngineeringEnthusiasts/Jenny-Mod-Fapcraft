@@ -45,7 +45,7 @@ public final class ModGameTests {
         test("unknown_option_is_ignored", 20, ModGameTests::unknownOptionIsIgnored);
         test("owned_girl_refuses_others", 20, ModGameTests::ownedGirlRefusesOthers);
         test("price_is_all_or_nothing", 20, ModGameTests::priceIsAllOrNothing);
-        test("scene_input_drives_loops", 1400, ModGameTests::sceneInputDrivesLoops);
+        test("scene_input_drives_loops", 1800, ModGameTests::sceneInputDrivesLoops);
     }
 
     private ModGameTests() {
@@ -179,10 +179,15 @@ public final class ModGameTests {
             jenny.handleSceneInput(player, SceneInput.FASTER);
             helper.assertTrue(jenny.getCurrentAction() == Action.THRUSTBLOWJOB, "sneak -> fast loop");
             jenny.handleSceneInput(player, SceneInput.FASTER);
-            helper.assertTrue(jenny.getCurrentAction() == Action.SUCKBLOWJOB, "sneak again -> slow loop");
-            jenny.handleSceneInput(player, SceneInput.FINISH);
-            helper.assertTrue(jenny.getCurrentAction() == Action.CUMBLOWJOB, "jump -> finish");
-            done(helper, player);
+            helper.assertTrue(jenny.getCurrentAction() == Action.THRUSTBLOWJOB, "holding sneak keeps the fast loop");
+            int thrust = jenny.actionLength(Action.THRUSTBLOWJOB).orElseThrow();
+            // Without more FASTER input she finishes the requested cycle plus one, then slows down.
+            helper.runAfterDelay(2 * thrust + 5, () -> {
+                helper.assertTrue(jenny.getCurrentAction() == Action.SUCKBLOWJOB, "released sneak -> back to the slow loop");
+                jenny.handleSceneInput(player, SceneInput.FINISH);
+                helper.assertTrue(jenny.getCurrentAction() == Action.CUMBLOWJOB, "jump -> finish");
+                done(helper, player);
+            });
         });
     }
 

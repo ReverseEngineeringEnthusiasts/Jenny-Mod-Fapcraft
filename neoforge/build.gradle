@@ -12,6 +12,18 @@ base {
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
+// Dev-only helpers (never in the released jar): src/dev holds the scene preview hook used with
+// `./gradlew runClient -Dsexmod.devScene=<option>` style runs (see DevScenePreview).
+sourceSets {
+    dev {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+configurations {
+    devImplementation.extendsFrom implementation
+}
+
 repositories {
     maven {
         name = 'GeckoLib'
@@ -26,6 +38,15 @@ neoForge {
     runs {
         client {
             client()
+            sourceSet = sourceSets.dev
+            // -Psexmod.devScene=<option id> starts that scene with Jenny on world join;
+            // -Psexmod.devWorld=<save name> opens that singleplayer save directly.
+            if (project.hasProperty('sexmod.devScene')) {
+                systemProperty 'sexmod.devScene', project.property('sexmod.devScene').toString()
+            }
+            if (project.hasProperty('sexmod.devWorld')) {
+                programArguments.addAll('--quickPlaySingleplayer', project.property('sexmod.devWorld').toString())
+            }
         }
         server {
             server()
@@ -44,10 +65,13 @@ neoForge {
     mods {
         "${mod_id}" {
             sourceSet(sourceSets.main)
+            sourceSet(sourceSets.dev)
         }
     }
 
     // Puts Minecraft, NeoForge and their libraries on the JUnit classpath.
+    addModdingDependenciesTo(sourceSets.dev)
+
     unitTest {
         enable()
         testedMod = mods."${mod_id}"
@@ -112,7 +136,10 @@ abstract class MigrateLegacyAssets extends DefaultTask {
         fs.copy { from(new File(src, 'animations')); include '**/*.json'; into(new File(base, 'geckolib/animations')) }
         fs.copy { from(new File(src, 'textures')); exclude '**/*.txt'; into(new File(base, 'textures')) }
         fs.copy { from(new File(src, 'sounds')); include '**/*.ogg'; into(new File(base, 'sounds')) }
-        fs.copy { from(src); include 'sounds.json'; into(base) }
+        // 1.12.2 subtitles were bare words with no translations; drop them rather than log errors.
+        def sounds = new groovy.json.JsonSlurper().parse(new File(src, 'sounds.json'), 'UTF-8')
+        sounds.values().each { it.remove('subtitle') }
+        new File(base, 'sounds.json').setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(sounds)), 'UTF-8')
 
         File langOut = new File(base, 'lang')
         langOut.mkdirs()

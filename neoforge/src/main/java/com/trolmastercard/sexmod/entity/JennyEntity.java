@@ -37,8 +37,8 @@ public class JennyEntity extends BaseGirlEntity {
     private static final Map<Action, Anim> ANIMATIONS = new EnumMap<>(Action.class);
     /** Loops that only end on player input. */
     private static final Set<Action> INPUT_LOOPS = EnumSet.of(
-            Action.SUCKBLOWJOB, Action.THRUSTBLOWJOB, Action.PAIZURI_SLOW, Action.PAIZURI_FAST,
-            Action.WAITDOGGY, Action.DOGGYSLOW, Action.DOGGYFAST, Action.WAVE_IDLE, Action.SIT, Action.RIDE, Action.DOWNED);
+            Action.SUCKBLOWJOB, Action.PAIZURI_SLOW, Action.WAITDOGGY, Action.DOGGYSLOW,
+            Action.WAVE_IDLE, Action.SIT, Action.RIDE, Action.DOWNED);
 
     static {
         once(Action.STRIP, "strip");
@@ -72,9 +72,6 @@ public class JennyEntity extends BaseGirlEntity {
     private static final RawAnimation FAST_WALK = RawAnimation.begin().thenLoop("animation.jenny.fastwalk");
     private static final RawAnimation NONE = RawAnimation.begin().thenLoop("animation.jenny.null");
     private static final RawAnimation BLINK = RawAnimation.begin().thenLoop("animation.jenny.fhappy");
-
-    /** The menu entry that started the current scene (server only, not saved). */
-    private @Nullable String pendingScene;
 
     public JennyEntity(EntityType<? extends JennyEntity> type, Level level) {
         super(type, level);
@@ -115,7 +112,7 @@ public class JennyEntity extends BaseGirlEntity {
 
     @Override
     protected void startOption(ServerPlayer player, GirlOption option) {
-        this.pendingScene = option.id();
+        this.setSceneId(option.id());
         if (option.needsPartner()) {
             this.beginScene(player, Action.PAYMENT);
         } else {
@@ -125,7 +122,7 @@ public class JennyEntity extends BaseGirlEntity {
 
     @Override
     protected Action nextAfter(Action finished) {
-        String scene = this.pendingScene == null ? "" : this.pendingScene;
+        String scene = this.getSceneId();
         return switch (finished) {
             case PAYMENT -> switch (scene) {
                 case "blowjob" -> Action.STARTBLOWJOB;
@@ -145,7 +142,7 @@ public class JennyEntity extends BaseGirlEntity {
     }
 
     @Override
-    protected OptionalInt actionLength(Action action) {
+    public OptionalInt actionLength(Action action) {
         return INPUT_LOOPS.contains(action) ? OptionalInt.empty() : super.actionLength(action);
     }
 
@@ -157,19 +154,29 @@ public class JennyEntity extends BaseGirlEntity {
     }
 
     @Override
+    protected @Nullable Action slowFor(Action action) {
+        return switch (action) {
+            case THRUSTBLOWJOB -> Action.SUCKBLOWJOB;
+            case PAIZURI_FAST -> Action.PAIZURI_SLOW;
+            case DOGGYFAST -> Action.DOGGYSLOW;
+            default -> null;
+        };
+    }
+
+    @Override
     protected void onSceneInput(ServerPlayer partner, SceneInput input) {
         Action current = this.getCurrentAction();
+        if (input == SceneInput.FASTER) {
+            if (current == Action.WAITDOGGY) {
+                this.setCurrentAction(Action.DOGGYSTART);
+            } else if (!this.requestFaster(Action.SUCKBLOWJOB, Action.THRUSTBLOWJOB)
+                    && !this.requestFaster(Action.PAIZURI_SLOW, Action.PAIZURI_FAST)) {
+                this.requestFaster(Action.DOGGYSLOW, Action.DOGGYFAST);
+            }
+            return;
+        }
         Action next = switch (input) {
-            case FASTER -> switch (current) {
-                case SUCKBLOWJOB -> Action.THRUSTBLOWJOB;
-                case THRUSTBLOWJOB -> Action.SUCKBLOWJOB;
-                case PAIZURI_SLOW -> Action.PAIZURI_FAST;
-                case PAIZURI_FAST -> Action.PAIZURI_SLOW;
-                case WAITDOGGY -> Action.DOGGYSTART;
-                case DOGGYSLOW -> Action.DOGGYFAST;
-                case DOGGYFAST -> Action.DOGGYSLOW;
-                default -> null;
-            };
+            case FASTER -> null;
             case FINISH -> switch (current) {
                 case SUCKBLOWJOB, THRUSTBLOWJOB -> Action.CUMBLOWJOB;
                 case PAIZURI_SLOW, PAIZURI_FAST -> Action.PAIZURI_CUM;
@@ -184,12 +191,6 @@ public class JennyEntity extends BaseGirlEntity {
         }
     }
 
-    @Override
-    public void endScene() {
-        super.endScene();
-        this.pendingScene = null;
-    }
-
     // ------------------------------------------------------------------ animation (client)
 
     @Override
@@ -202,17 +203,186 @@ public class JennyEntity extends BaseGirlEntity {
                 return test.setAndContinue(this.getDeltaMovement().horizontalDistanceSqr() > 0.01 ? FAST_WALK : WALK);
             }
             return test.setAndContinue(IDLE);
+        }).setSoundKeyframeHandler(event -> {
+            // idle carries a bare "idle" marker that 1.12.2 ignored as well
         }));
-        controllers.add(new AnimationController<JennyEntity>("action", 2, test -> {
+        controllers.add(this.withKeyframes(new AnimationController<JennyEntity>("action", 2, test -> {
             Action action = this.getCurrentAction();
             Anim anim = ANIMATIONS.get(action);
             test.controller().setTransitionTicks(action.transitionTick);
             return test.setAndContinue(anim == null ? NONE : anim.raw);
-        }));
+        })));
         controllers.add(new AnimationController<JennyEntity>("eyes", 0, test -> {
             Action action = this.getCurrentAction();
-            return test.setAndContinue(action == Action.NULL && action.autoBlink ? BLINK : NONE);
+            return test.setAndContinue(action.autoBlink ? BLINK : NONE);
         }));
+    }
+
+    // ------------------------------------------------------------------ keyframes (client)
+
+    private static final String J = "girls.jenny.";
+    private int fastMoanCount;
+
+    /** Port of the 1.12.2 sound listener: sounds, dialogue and the horny meter. */
+    @Override
+    protected void onKeyframe(String event) {
+        switch (event) {
+            case "attackSound" -> this.play(net.minecraft.sounds.SoundEvents.PLAYER_ATTACK_STRONG, 1.0F);
+            case "stripMSG1" -> {
+                this.say("jenny.dialogue.hihi");
+                this.randomSound(J + "giggle");
+            }
+            case "paymentMSG1" -> {
+                this.say("jenny.dialogue.huh");
+                this.sound(J + "huh", 1);
+            }
+            case "paymentMSG2" -> {
+                this.sound("misc.plob", 0, 0.5F);
+                this.partnerSays(switch (this.getSceneId()) {
+                    case "strip" -> "jenny.dialogue.showBobsandveganapls";
+                    case "blowjob" -> "jenny.dialogue.giveblowjob";
+                    case "doggy" -> "jenny.dialogue.givesex";
+                    case "boobjob" -> "jenny.dialogue.givebooba";
+                    default -> "jenny.dialogue.givesex";
+                });
+            }
+            case "paymentMSG3" -> {
+                this.say("jenny.dialogue.hehe");
+                this.randomSound(J + "giggle");
+            }
+            case "paymentMSG4" -> this.sound("misc.plob", 0, 0.25F);
+            case "sexUiOn" -> this.meterShow();
+            case "bjiMSG1" -> {
+                this.say("jenny.dialogue.blowjobtext1");
+                this.sound(J + "mmm", 8);
+                this.meterReset();
+            }
+            case "bjiMSG2" -> {
+                this.say("jenny.dialogue.blowjobtext2");
+                this.sound(J + "lightbreathing", 8);
+            }
+            case "bjiMSG3" -> {
+                this.say("jenny.dialogue.blowjobtext3");
+                this.sound(J + "aftersessionmoan", 0);
+            }
+            case "bjiMSG4" -> this.sound("misc.belljingle", 0);
+            case "bjiMSG5" -> {
+                this.say("jenny.dialogue.blowjobtext4");
+                this.sound(J + "hmph", 1, 0.5F);
+                this.meterReset();
+            }
+            case "bjiMSG6" -> {
+                this.say("jenny.dialogue.blowjobtext5");
+                this.sound(J + "lightbreathing", 8);
+            }
+            case "bjiMSG7" -> {
+                this.say("jenny.dialogue.blowjobtext6");
+                this.sound(J + "giggle", 4);
+            }
+            case "bjiMSG8" -> {
+                this.partnerSays("jenny.dialogue.blowjobtext7");
+                this.sound("misc.plob", 0, 0.5F);
+            }
+            case "bjiMSG9" -> {
+                this.say("jenny.dialogue.blowjobtext8");
+                this.sound(J + "giggle", 2);
+            }
+            case "bjiMSG11" -> {
+                this.randomSound(J + "lipsound");
+                this.meterAdd(0.02);
+            }
+            case "bjiMSG12" -> {
+                if (this.getRandom().nextInt(5) == 0) {
+                    this.randomSound(J + "bjmoan");
+                }
+                this.randomSound(J + "lipsound");
+                this.meterAdd(0.02);
+            }
+            case "bjtMSG1" -> {
+                this.randomSound(J + "mmm");
+                this.randomSound(J + "lipsound");
+                this.meterAdd(0.04);
+            }
+            case "bjiDone", "doggystartDone" -> this.meterShow();
+            case "bjcMSG1" -> this.sound(J + "bjmoan", 1);
+            case "bjcMSG2" -> {
+                this.sound(J + "bjmoan", 7);
+                this.meterHide();
+            }
+            case "bjcMSG3" -> this.sound(J + "aftersessionmoan", 1);
+            case "bjcMSG4" -> this.sound(J + "lightbreathing", 0);
+            case "bjcMSG5" -> this.sound(J + "lightbreathing", 1);
+            case "bjcMSG6" -> this.sound(J + "lightbreathing", 2);
+            case "bjcMSG7" -> this.sound(J + "lightbreathing", 3);
+            case "bjcBlackScreen" -> this.fadeToBlack();
+            case "bjcDone", "paizuri_cumDone", "doggyCumDone" -> this.meterHide();
+            case "doggyGoOnBedMSG1" -> this.sound("misc.bedrustle", 0);
+            case "doggyGoOnBedMSG2" -> {
+                this.say("jenny.dialogue.doggytext1");
+                this.sound(J + "lightbreathing", 9);
+            }
+            case "doggyGoOnBedMSG3" -> {
+                this.say("jenny.dialogue.doggytext2");
+                this.sound(J + "giggle", 0);
+            }
+            case "doggyGoOnBedMSG4" -> this.sound("misc.slap", 0, 0.75F);
+            case "doggystartMSG1" -> this.sound("misc.touch", 0);
+            case "doggystartMSG2" -> this.sound("misc.touch", 1);
+            case "doggystartMSG3" -> this.sound("misc.bedrustle", 1, 0.5F);
+            case "doggystartMSG4" -> {
+                this.randomSound("misc.smallinserts");
+                this.sound(J + "mmm", 1);
+                this.meterReset();
+            }
+            case "doggystartMSG5" -> {
+                this.randomSound("misc.pounding", 0.33F);
+                this.randomSound(J + "moan");
+            }
+            case "doggyslowMSG1" -> {
+                this.randomSound("misc.pounding", 0.33F);
+                if (this.getRandom().nextInt(4) == 0) {
+                    this.randomSound(this.getRandom().nextBoolean() ? J + "mmm" : J + "moan");
+                } else {
+                    this.randomSound(J + "heavybreathing");
+                }
+                this.meterAdd(0.00666);
+            }
+            case "doggyslowMSG2" -> this.randomSound(J + "lightbreathing", 0.5F);
+            case "doggyfastMSG1" -> {
+                this.randomSound("misc.pounding", 0.75F);
+                this.meterAdd(0.02);
+                if (++this.fastMoanCount % 2 == 0) {
+                    this.randomSound(this.getRandom().nextBoolean() ? J + "moan" : J + "heavybreathing");
+                } else {
+                    this.randomSound(J + "ahh");
+                }
+            }
+            case "doggycumMSG1" -> {
+                this.sound("misc.cuminflation", 0, 2.0F);
+                this.randomSound("misc.pounding", 2.0F);
+                this.randomSound(J + "moan");
+            }
+            case "doggycumMSG2" -> this.sound(J + "heavybreathing", 4);
+            case "doggycumMSG3" -> this.sound(J + "heavybreathing", 5);
+            case "doggycumMSG4" -> this.sound(J + "heavybreathing", 6);
+            case "doggycumMSG5" -> this.sound(J + "heavybreathing", 7);
+            case "paizuri_startDone" -> {
+                this.meterReset();
+                this.meterShow();
+            }
+            case "paizuriFastMSG1" -> {
+                this.randomSound("misc.pounding");
+                this.randomSound(this.getRandom().nextBoolean() ? J + "mmm" : J + "ahh");
+                this.meterAdd(0.04);
+            }
+            case "paizuriSlowMSG1", "paizuriStartMSG1" -> {
+                this.randomSound("misc.pounding");
+                this.meterAdd(0.02);
+            }
+            case "paizuri_startStep" -> this.play(this.getBlockStateOn().getSoundType().getStepSound(), 1.0F);
+            default -> {
+            }
+        }
     }
 
     private record Anim(String name, boolean loop, RawAnimation raw) {

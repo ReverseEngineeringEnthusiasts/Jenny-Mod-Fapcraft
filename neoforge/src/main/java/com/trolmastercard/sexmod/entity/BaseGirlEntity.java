@@ -3,7 +3,11 @@ package com.trolmastercard.sexmod.entity;
 import com.geckolib.animatable.GeoEntity;
 import com.geckolib.animatable.instance.AnimatableInstanceCache;
 import com.geckolib.util.GeckoLibUtil;
+import com.geckolib.animation.AnimationController;
+import com.trolmastercard.sexmod.registry.ModSounds;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -46,6 +50,8 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
     public static final EntityDataAccessor<Boolean> DATA_DRESSED = SynchedEntityData.defineId(BaseGirlEntity.class, EntityDataSerializers.BOOLEAN);
     public static final EntityDataAccessor<String> DATA_MASTER = SynchedEntityData.defineId(BaseGirlEntity.class, EntityDataSerializers.STRING);
     public static final EntityDataAccessor<Integer> DATA_PARTNER = SynchedEntityData.defineId(BaseGirlEntity.class, EntityDataSerializers.INT);
+    /** The menu option that started the current scene ("" when idle); 1.12.2's GIRL_HAND_STATES. */
+    public static final EntityDataAccessor<String> DATA_SCENE = SynchedEntityData.defineId(BaseGirlEntity.class, EntityDataSerializers.STRING);
 
     /** Furthest a player may stand from a girl when asking her for something. */
     public static final double INTERACT_RANGE = 6.0;
@@ -57,6 +63,10 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
 
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     private int actionTicks;
+    /** Set by FASTER input during a fast loop: play one more fast cycle (server only). */
+    private boolean fastRequested;
+    /** SERVER: the heading she keeps during a scene, facing the partner as it started. */
+    private float sceneYaw;
 
     protected BaseGirlEntity(EntityType<? extends BaseGirlEntity> type, Level level) {
         super(type, level);
@@ -97,6 +107,21 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
     protected void onSceneInput(ServerPlayer partner, SceneInput input) {
     }
 
+    /**
+     * For a fast loop, the slow loop it falls back to after one cycle unless the partner keeps
+     * asking for more (1.12.2: holding the key at the {@code ...Ready} keyframe). Null otherwise.
+     */
+    protected @Nullable Action slowFor(Action action) {
+        return null;
+    }
+
+    /**
+     * CLIENT: an animation keyframe fired (the 1.12.2 sound-listener events such as
+     * {@code stripMSG1}). Plays sounds and dialogue only; state changes happen on the server.
+     */
+    protected void onKeyframe(String event) {
+    }
+
     // ------------------------------------------------------------------ synced state
 
     @Override
@@ -106,6 +131,16 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         builder.define(DATA_DRESSED, true);
         builder.define(DATA_MASTER, "");
         builder.define(DATA_PARTNER, -1);
+        builder.define(DATA_SCENE, "");
+    }
+
+    public String getSceneId() {
+        return this.entityData.get(DATA_SCENE);
+    }
+
+    /** SERVER only. */
+    protected void setSceneId(String scene) {
+        this.entityData.set(DATA_SCENE, scene);
     }
 
     public Action getCurrentAction() {
@@ -121,6 +156,21 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         }
         this.entityData.set(DATA_ACTION, action.ordinal());
         this.actionTicks = 0;
+        this.fastRequested = false;
+    }
+
+    /** SERVER: FASTER input. Slow loop -> its fast loop; during a fast loop, keep it going. */
+    protected boolean requestFaster(Action slow, Action fast) {
+        Action current = this.getCurrentAction();
+        if (current == slow) {
+            this.setCurrentAction(fast);
+            return true;
+        }
+        if (current == fast) {
+            this.fastRequested = true;
+            return true;
+        }
+        return false;
     }
 
     public boolean isDressed() {
@@ -225,14 +275,49 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
     }
 
     protected void beginScene(ServerPlayer partner, Action first) {
+        // Turn to the partner and have them face her, as 1.12.2's GirlPlayerPlacement did.
+        double dx = partner.getX() - this.getX();
+        double dz = partner.getZ() - this.getZ();
+        this.sceneYaw = (float) (net.minecraft.util.Mth.atan2(dz, dx) * (180.0 / Math.PI)) - 90.0F;
+        this.holdSceneYaw(true);
+        partner.teleportTo(partner.level(), partner.getX(), partner.getY(), partner.getZ(), java.util.Set.of(),
+                this.sceneYaw + 180.0F, 0.0F, true);
         this.setPartner(partner);
         this.setCurrentAction(first);
-        partner.sendOverlayMessage(Component.translatable("message.sexmod.scene_controls"));
+        partner.sendOverlayMessage(Component.translatable("message.sexmod.scene_controls", Component.keybind("key.sexmod.leave_scene")));
     }
 
     public void endScene() {
+        Player partner = this.getPartner();
+        boolean placed = this.getCurrentAction().hasPlayer;
         this.setPartner(null);
         this.setCurrentAction(Action.NULL);
+        this.setSceneId("");
+        if (placed && partner instanceof ServerPlayer player && player.isAlive()) {
+            // Step the partner out of her: one block in front of her.
+            double yaw = Math.toRadians(this.getYRot());
+            player.teleportTo(this.getX() - Math.sin(yaw) * 1.2, this.getY(), this.getZ() + Math.cos(yaw) * 1.2);
+        }
+    }
+
+    /**
+     * During a scene the partner's body is the {@code steve} bone of her rig, so the real player
+     * is kept where the rig is (her position) and hidden by the client. Corrects drift only.
+     */
+    /** Keeps her body (and, while the partner is in her rig, her head) on the scene heading. */
+    private void holdSceneYaw(boolean head) {
+        this.setYRot(this.sceneYaw);
+        this.setYBodyRot(this.sceneYaw);
+        if (head) {
+            this.setYHeadRot(this.sceneYaw);
+        }
+    }
+
+    private void anchorPartner(Player partner) {
+        if (partner instanceof ServerPlayer player && player.distanceToSqr(this.getX(), this.getY(), this.getZ()) > 0.09) {
+            player.teleportTo(this.getX(), this.getY(), this.getZ());
+        }
+        partner.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
     }
 
     // ------------------------------------------------------------------ ticking
@@ -251,7 +336,12 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
                 return;
             }
             this.getNavigation().stop();
-            this.getLookControl().setLookAt(partner);
+            this.holdSceneYaw(this.getCurrentAction().hasPlayer);
+            if (this.getCurrentAction().hasPlayer) {
+                this.anchorPartner(partner);
+            } else {
+                this.getLookControl().setLookAt(partner);
+            }
         }
 
         Action action = this.getCurrentAction();
@@ -265,17 +355,30 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         }
         OptionalInt length = this.actionLength(action);
         if (length.isPresent() && this.actionTicks >= length.getAsInt()) {
+            Action slow = this.slowFor(action);
+            if (slow != null) {
+                if (this.fastRequested) {
+                    this.fastRequested = false;
+                    this.actionTicks = 0; // another fast cycle
+                } else {
+                    this.setCurrentAction(slow);
+                }
+                return;
+            }
             Action next = this.nextAfter(action);
             if (next == Action.NULL && this.isInScene()) {
                 this.endScene();
             } else {
                 this.setCurrentAction(next);
+                if (next == Action.NULL) {
+                    this.setSceneId("");
+                }
             }
         }
     }
 
     /** How long {@code action} runs before {@link #nextAfter}; empty for input-driven loops. */
-    protected OptionalInt actionLength(Action action) {
+    public OptionalInt actionLength(Action action) {
         if (action.length > 0) {
             return OptionalInt.of(action.length);
         }
@@ -291,6 +394,81 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         }
         OptionalInt at = SceneTimings.eventTick(this.animationFile(), animation, event);
         return at.isPresent() && at.getAsInt() == ticks;
+    }
+
+    // ------------------------------------------------------------------ client keyframe helpers
+
+    /** Wire this girl's keyframe handler into a GeckoLib controller. */
+    protected <T extends BaseGirlEntity> AnimationController<T> withKeyframes(AnimationController<T> controller) {
+        return controller.setSoundKeyframeHandler(event -> this.onKeyframe(event.keyframeData().getSound()));
+    }
+
+    /** Play {@code group[index]} at her position (client side, as in 1.12.2). */
+    protected void sound(String group, int index) {
+        this.sound(group, index, 1.0F);
+    }
+
+    protected void sound(String group, int index, float volume) {
+        this.play(ModSounds.get(group, index), volume);
+    }
+
+    /** Play a random sound of {@code group}, never the same twice in a row. */
+    protected void randomSound(String group) {
+        this.randomSound(group, 1.0F);
+    }
+
+    protected void randomSound(String group, float volume) {
+        this.play(ModSounds.random(group, this.getRandom()), volume);
+    }
+
+    protected void play(@Nullable SoundEvent sound, float volume) {
+        if (sound != null && this.level().isClientSide()) {
+            this.level().playLocalSound(this.getX(), this.getY(), this.getZ(), sound, SoundSource.NEUTRAL, volume, 1.0F, false);
+        }
+    }
+
+    /** {@code <girl> text} for a translation key. */
+    protected void say(String key) {
+        SceneFx.get().say(this, Component.translatable(key));
+    }
+
+    /** {@code <partner> text} for a translation key. */
+    protected void partnerSays(String key) {
+        SceneFx.get().partnerSays(this, Component.translatable(key));
+    }
+
+    protected boolean isLocalPartner() {
+        return this.level().isClientSide() && SceneFx.get().isLocalPartner(this);
+    }
+
+    protected void meterAdd(double amount) {
+        if (this.isLocalPartner()) {
+            SceneFx.get().meterAdd(this, amount);
+        }
+    }
+
+    protected void meterShow() {
+        if (this.isLocalPartner()) {
+            SceneFx.get().meterShow(this);
+        }
+    }
+
+    protected void meterHide() {
+        if (this.isLocalPartner()) {
+            SceneFx.get().meterHide(this);
+        }
+    }
+
+    protected void meterReset() {
+        if (this.isLocalPartner()) {
+            SceneFx.get().meterReset(this);
+        }
+    }
+
+    protected void fadeToBlack() {
+        if (this.isLocalPartner()) {
+            SceneFx.get().fadeToBlack(this);
+        }
     }
 
     // ------------------------------------------------------------------ AI, interaction, saving
@@ -332,6 +510,18 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
     @Override
     public boolean removeWhenFarAway(double distSqr) {
         return false;
+    }
+
+    @Override
+    public boolean isPushable() {
+        return !this.isInScene() && super.isPushable();
+    }
+
+    @Override
+    protected void pushEntities() {
+        if (!this.isInScene()) {
+            super.pushEntities();
+        }
     }
 
     @Override
