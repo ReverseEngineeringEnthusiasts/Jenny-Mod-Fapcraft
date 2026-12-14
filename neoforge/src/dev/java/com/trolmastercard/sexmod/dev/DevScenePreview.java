@@ -33,6 +33,9 @@ public final class DevScenePreview {
     private static final boolean COMPANION = "companion".equals(OPTION);
     private static final int[] COMPANION_SHOTS = {120, 200, 230, 260, 290, 330, 360, 400, 440, 520, 600, 640, 700};
     private static @Nullable Monster dummy;
+    /** Companion preview steps: 40 at her spawn, then one per tick she really ticks. */
+    private static volatile int stepTicks = 40;
+    private static int lastGirlTick = -1;
 
     private static @Nullable ServerPlayer player;
     private static @Nullable JennyEntity jenny;
@@ -72,20 +75,26 @@ public final class DevScenePreview {
                 jenny = girl;
             }
         } else if (COMPANION) {
-            companionStep(p);
+            // Count only ticks she actually ticks: entities wait for their chunk, which can take
+            // hundreds of ticks to generate under software GL.
+            if (jenny != null && jenny.tickCount != lastGirlTick) {
+                lastGirlTick = jenny.tickCount;
+                stepTicks++;
+                companionStep(p);
+            }
         } else if (serverTicks == 60 && jenny != null) {
             jenny.handleActionRequest(p, OPTION);
         }
     }
 
-    /** Server side of the companion preview, keyed to {@link #serverTicks}. */
+    /** Server side of the companion preview, keyed to {@link #stepTicks}. */
     private static void companionStep(ServerPlayer p) {
         JennyEntity girl = jenny;
         if (girl == null) {
             return;
         }
         var level = p.level();
-        switch (serverTicks) {
+        switch (stepTicks) {
             case 41 -> {
                 level.getServer().setDifficulty(net.minecraft.world.Difficulty.NORMAL, true); // test worlds are peaceful: no monsters
                 girl.snapTo(p.getX(), p.getY(), p.getZ() + 2.5, 180, 0);
@@ -126,9 +135,9 @@ public final class DevScenePreview {
             default -> {
             }
         }
-        if (serverTicks % 20 == 0) {
-            com.mojang.logging.LogUtils.getLogger().info("[devCompanion] tick {} action {} mode {} attacks {} pos {} dist {} health {}",
-                    serverTicks, girl.getCurrentAction(), girl.getAttackMode(), girl.getAttackCount(), girl.position(),
+        if (stepTicks % 20 == 0) {
+            com.mojang.logging.LogUtils.getLogger().info("[devCompanion] step {} action {} mode {} attacks {} pos {} dist {} health {}",
+                    stepTicks, girl.getCurrentAction(), girl.getAttackMode(), girl.getAttackCount(), girl.position(),
                     girl.distanceTo(p), girl.getHealth());
         }
     }
@@ -173,7 +182,7 @@ public final class DevScenePreview {
         }
     }
 
-    /** Keyed to the integrated server's {@link #serverTicks} (same JVM), so shots match the steps. */
+    /** Keyed to the integrated server's {@link #stepTicks} (same JVM), so shots match the steps. */
     private static int lastShotTick;
 
     private static void companionClient(Minecraft minecraft) {
@@ -182,7 +191,7 @@ public final class DevScenePreview {
             // Look at her from where the player stands; the server's rotation is not synced to the camera.
             minecraft.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, girl.position().add(0, 0.9, 0));
         }
-        int tick = serverTicks;
+        int tick = stepTicks;
         if (tick >= 600 && minecraft.options.getCameraType().isFirstPerson()) {
             minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK); // over the shoulder at her lying down
         }
