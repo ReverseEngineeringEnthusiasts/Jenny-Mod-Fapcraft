@@ -2,8 +2,8 @@
 
 > [!IMPORTANT]
 > **Work in progress.** The NeoForge 26.1.2 port in [`neoforge/`](neoforge/) is not finished and
-> not ready to play. So far only Jenny and the scene system are ported, roughly 15–20% of the
-> mod. Expect missing features, bugs and breaking changes, and do not use it on a world you care
+> not ready to play. So far the scene system, the companion systems, Jenny and Ellie are ported,
+> roughly a quarter of the mod. Expect missing features, bugs and breaking changes, and do not use it on a world you care
 > about. The last playable version is still the **1.12.2 release** (see
 > [Playing the 1.12.2 release](#playing-the-1122-release) below).
 
@@ -26,18 +26,29 @@ on modern APIs, and safe to run on a multiplayer server.
 
 ### Everything from 1.12.2
 
-- **All the girls:** Jenny, Ellie, Bia, the slime girl, Bee, Luna, Allie, Manglelie and the cat
-  girl, each with her own scenes, dialogue, sounds and animations.
-- **Goblins:** the goblin queen, goblin lairs in the world and her throw attack.
+- **The girls:** Jenny, Ellie, Bia, the slime girl, Bee, Luna (the cat girl) and Allie, each with
+  her own scenes, dialogue, sounds and animations.
+- **Goblins:** goblin lairs in the world with the queen on her throne, gold-stealing goblins to
+  catch, and goblins to carry on your shoulder and throw.
 - **Kobold tribes:** tribe members that take on tasks, kobold and tribe eggs, and the Dragon
   Staff to give them orders.
-- **Galath:** flight, the coin, her knockout-and-corrupt fight and the escape minigame.
+- **Galath:** her flying boss fight, riding her with boost charges, and her summoning coin.
 - **Companions:** girls follow you, keep a home, wear armor and carry a weapon or bow from
   their equipment screen, fight with you, and go down instead of dying while they have a master.
 - **Items and world:** the sex fire block, the horny potion, houses generated in the world, loot
   tables, commands and the `sexmod.json` config.
 - **Player-girl forms:** drink the horny potion to play as a girl.
 - **Customization:** the NPC editor wand, custom model loading and downloads, and the guide book.
+
+### Not carried over
+
+Every scene in the port is consensual: the player picks it from the girl's menu, both
+characters are adults, and the player can leave at any time. 1.12.2 content that does not fit
+is left out: forced scenes (Galath's pounce and escape minigame, the scene on the knocked-out
+Galath, the goblin queen's ambush), Manglelie (framed as Galath's daughter), and the horny
+potion used on NPC girls. The bee's and slime girl's scenes, which started when a player came
+close, start from their menu instead. [`neoforge/CONTENT-EXCLUSIONS.md`](neoforge/CONTENT-EXCLUSIONS.md)
+lists every item, where it is in the 1.12.2 source and why, for anyone handling it separately.
 
 ### Better than 1.12.2
 
@@ -50,8 +61,9 @@ on modern APIs, and safe to run on a multiplayer server.
   the same scene, and a scene can't be started or hijacked from a modified client.
 - **Modern rendering.** GeckoLib 5 with render layers: the scene partner is drawn inside the
   girl's rig with their own skin (slim or wide arms), with a proper first-person camera.
-- **Tested.** Unit tests and in-game GameTests run on every build. They cover scene flow,
-  request validation (range, ownership, prices, other players) and the scene controls.
+- **Tested.** Unit tests run with every build, and in-game GameTests (`runGameTestServer`) cover
+  scene flow, request validation (range, ownership, prices, other players), the scene controls,
+  the companion commands and each girl's scenes and refusals.
 - **Assets stay in one place.** The 1.12.2 models, animations, textures, sounds and translations
   in `src/main/resources` are converted automatically at build time, so the two versions share
   them.
@@ -63,14 +75,26 @@ on modern APIs, and safe to run on a multiplayer server.
 | Project setup, asset conversion, networking with server-side checks | ✅ Done |
 | Jenny: entity, models, menu, all scenes, dialogue and sounds | ✅ Done |
 | Scene client side: partner skin in the rig, first-person camera, horny meter, transitions, controls | ✅ Done |
-| Companions: follow, home, equipment, combat, downed state | 🚧 In progress |
-| Ellie, Bia, slime girl, Bee, Luna, Allie, Manglelie, cat girl | ⏳ Not started |
-| Goblin and lairs, Kobold tribes, Galath | ⏳ Not started |
+| Companions: follow, home, equipment, armor, combat, downed state | ✅ Done |
+| Ellie: carry scene, cowgirl and missionary at a bed, dress up | ✅ Done |
+| Bed scenes: finding a bed and walking to it (shared by the girls to come) | ✅ Done |
+| Bia, slime girl, Bee, Luna (the cat girl), Allie | ⏳ Not started |
+| Goblin and lairs, Kobold tribes, Galath | ⏳ Not started (parts need decisions, see below) |
+| Manglelie, forced scenes | ⛔ Not ported on purpose |
 | Items, sex fire block, horny potion, world generation, loot, commands, config | ⏳ Not started |
 | Player-girl forms, NPC editor wand, custom models, guide book | ⏳ Not started |
 
-Known issue: the Allie, Goblin and Galath animation files use a `relative_to` format that
-GeckoLib 5 rejects, and need fixing before those characters can be ported.
+Known issues and open points:
+- The Allie, Goblin and Galath animation files use a `relative_to` format that GeckoLib 5
+  rejects. They need fixing before those characters can be ported.
+- Galath can only be tamed through a scene that is not ported, so she needs a new way to be
+  befriended. The goblin thief's offer of sex instead of returning stolen gold needs a decision
+  too. Both are described in `CONTENT-EXCLUSIONS.md`.
+- Girls come only from spawn eggs: natural spawns, houses, loot tables and items are not ported.
+- Everything was tested on a GameTest server and a single-player dev client. Nobody has played
+  it on a multiplayer server yet, and sounds have not been heard (the build machine has no
+  audio).
+- The repository's CI builds only the 1.12.2 release jar. The port is built and tested by hand.
 
 Details of what is ported, how it was checked and what is still missing are in
 [`neoforge/README.md`](neoforge/README.md).

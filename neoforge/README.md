@@ -64,6 +64,23 @@ player UUIDs, item stacks or positions for the server to apply. Here:
 
 ## Status
 
+At a glance (December 2026):
+
+| Area | State |
+|---|---|
+| Scene engine, server validation, partner rendering, HUD, controls | Done |
+| Companion systems (follow, home, equipment, armor, combat, downed) | Done |
+| Jenny | Done (doggy starts in place, without a bed) |
+| Ellie | Done |
+| Bia, slime girl, Bee, Luna, Allie | Not started (slime and Bee start from the menu, Allie needs the `relative_to` fix) |
+| Kobold tribes, goblins, Galath | Not started; parts need decisions (`CONTENT-EXCLUSIONS.md`) |
+| Manglelie, forced scenes, horny potion on NPC girls | Not ported on purpose |
+| Items (12 in 1.12.2), commands (5), world generation, natural spawns, `sexmod.json` config, player forms, custom models, guide book | Not started |
+
+Size: the port is 43 Java files (about 6,000 lines) against 351 files (about 69,000 lines) of
+decompiled 1.12.2 code. About 47 1.12.2 packets, many of them trusting the client, are
+replaced by two payloads that the server validates.
+
 Ported:
 - Jenny: entity, attributes, spawn egg, GeckoLib 5 renderer with the dressed and nude
   models, movement/action/eyes animation controllers, and the action menu (blowjob,
@@ -112,7 +129,9 @@ missionary and the carry). Not checked for Ellie: her sounds, her combat poses a
 positions, armor on her model, and the front third-person camera during scenes (it ends up
 inside her model).
 
-Not ported yet:
+Not ported yet, or known problems:
+- Nothing has run on a multiplayer server with real clients yet; the GameTests use mock
+  players. There is no CI for the port, so build and test it by hand before merging.
 - Player skin tinting is approximated: the rig parts that sampled the skin's unused corner
   use the mod's skin and blush tones from `textures/entity/partner_tint.png`.
 - The horny potion and the bed search for doggy.
