@@ -2,20 +2,27 @@ package com.trolmastercard.sexmod.client.render;
 
 import com.geckolib.renderer.GeoEntityRenderer;
 import com.geckolib.renderer.base.GeoRenderState;
+import com.trolmastercard.sexmod.Fapcraft;
 import com.trolmastercard.sexmod.entity.BaseGirlEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 
-/** Renders any {@link BaseGirlEntity} with a {@link GirlGeoModel}, plus the scene partner's body. */
+/**
+ * Renders any {@link BaseGirlEntity} with a {@link GirlGeoModel}, plus her armor, her weapon and the
+ * scene partner's body.
+ */
 public class GirlRenderer<T extends BaseGirlEntity> extends GeoEntityRenderer<T, LivingEntityRenderState> {
     // GeckoLib injects GeoRenderState into LivingEntityRenderState at runtime only, so the layer's
     // generic bound cannot be met statically here: attach it raw.
     @SuppressWarnings({"unchecked", "rawtypes"})
-    public GirlRenderer(EntityRendererProvider.Context context, String name) {
+    public GirlRenderer(EntityRendererProvider.Context context, String name, ArmorBones armor) {
         super(context, new GirlGeoModel<>(name));
         this.shadowRadius = 0.4F;
-        this.withRenderLayer((com.geckolib.renderer.layer.GeoRenderLayer) new OutfitBonesLayer((com.geckolib.renderer.base.GeoRenderer) this));
+        this.withRenderLayer((com.geckolib.renderer.layer.GeoRenderLayer) new ArmorLayer((com.geckolib.renderer.base.GeoRenderer) this, armor,
+                Identifier.fromNamespaceAndPath(Fapcraft.MOD_ID, "textures/entity/" + name + "/" + name + ".png")));
+        this.withRenderLayer((com.geckolib.renderer.layer.GeoRenderLayer) new WeaponLayer(context, (com.geckolib.renderer.base.GeoRenderer) this));
         this.withRenderLayer((com.geckolib.renderer.layer.GeoRenderLayer) new PartnerBodyLayer((com.geckolib.renderer.base.GeoRenderer) this));
     }
 

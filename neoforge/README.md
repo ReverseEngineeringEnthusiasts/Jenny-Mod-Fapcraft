@@ -77,17 +77,25 @@ Ported:
   attack/use clicks are locked, she and the partner face each other.
 - All of Jenny's sound and dialogue keyframes, the horny meter HUD and the black wipe.
   Every legacy sound is registered from `sounds.json`.
+- Companions: follow me / stop following / set home / go home (pearl throw) / the equipment
+  screen, the companion goal (follow, teleport, melee and bow combat, riding along),
+  tempting with emeralds, diamonds, gold and pearls, door opening, the downed state instead of
+  death, regeneration, Jenny's attack/bow/pearl/downed/sit/ride/run animations, armor drawn on
+  her rig by material (with leather dye) and her weapon in hand.
 - Tests: `SceneTimingsTest`, `LegacyGeckoAssetsTest` (GeckoLib 5 bakes Jenny's files) and
-  8 GameTests covering scene flow, hijacking by other players, range, unknown options,
-  owners, prices and the sneak/jump loop rules.
+  20 GameTests covering scene flow, hijacking by other players, range, unknown options,
+  owners, prices, the sneak/jump loop rules, every companion command and its refusals, the
+  equipment slot rules, downed/revive, regeneration and a fight.
 
 Checked by hand: a dev client under Xvfb (software GL) ran the blowjob scene; screenshots
-show the rig, partner skin, hidden real body, first-person view and HUD as intended. Not
-checked: sounds (no audio device in the container), slim-arm skins, other actions' poses.
+show the rig, partner skin, hidden real body, first-person view and HUD as intended. The
+companion preview (`-Psexmod.devScene=companion`) showed armor in gold, chainmail, dyed
+leather and diamond, the sword and bow in hand, the equipment screen, and her following,
+fighting, returning and going down. Not checked: sounds (no audio device in the container),
+slim-arm skins, other actions' poses, iron armor on the model, the run animation threshold.
+The bow's pull animation is not ported.
 
 Not ported yet:
-- Companion systems: following, home, equipment and armor bones (the `armor*` bones are
-  hidden until then), combat.
 - Player skin tinting is approximated: the rig parts that sampled the skin's unused corner
   use the mod's skin and blush tones from `textures/entity/partner_tint.png`.
 - The horny potion and the bed search for doggy.
