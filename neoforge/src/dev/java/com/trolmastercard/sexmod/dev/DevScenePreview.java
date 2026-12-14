@@ -87,6 +87,7 @@ public final class DevScenePreview {
         var level = p.level();
         switch (serverTicks) {
             case 41 -> {
+                level.getServer().setDifficulty(net.minecraft.world.Difficulty.NORMAL, true); // test worlds are peaceful: no monsters
                 girl.snapTo(p.getX(), p.getY(), p.getZ() + 2.5, 180, 0);
                 girl.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_HELMET));
                 girl.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLDEN_CHESTPLATE));
@@ -172,17 +173,32 @@ public final class DevScenePreview {
         }
     }
 
+    /** Keyed to the integrated server's {@link #serverTicks} (same JVM), so shots match the steps. */
+    private static int lastShotTick;
+
     private static void companionClient(Minecraft minecraft) {
-        if (clientTicks == 600) {
-            minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
+        JennyEntity girl = minecraft.level.getEntitiesOfClass(JennyEntity.class, minecraft.player.getBoundingBox().inflate(16)).stream().findFirst().orElse(null);
+        if (girl != null && minecraft.screen == null) {
+            // Look at her from where the player stands; the server's rotation is not synced to the camera.
+            minecraft.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, girl.position().add(0, 0.9, 0));
+        }
+        int tick = serverTicks;
+        if (tick >= 600 && minecraft.options.getCameraType().isFirstPerson()) {
+            minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK); // over the shoulder at her lying down
         }
         for (int shot : COMPANION_SHOTS) {
-            if (clientTicks == shot) {
+            if (tick >= shot && lastShotTick < shot) {
+                lastShotTick = shot;
+                if (girl != null) {
+                    com.mojang.logging.LogUtils.getLogger().info("[devCompanion] shot {} client action {} mode {} attacks {} dressed {} main {} off {}",
+                            shot, girl.getCurrentAction(), girl.getAttackMode(), girl.getAttackCount(), girl.isDressed(),
+                            girl.getMainHandItem(), girl.getOffhandItem());
+                }
                 Screenshot.grab(minecraft.gameDirectory, "companion-" + shot + ".png", minecraft.getMainRenderTarget(), 1, message -> {
                 });
             }
         }
-        if (clientTicks == 720) {
+        if (tick >= 720) {
             minecraft.stop();
         }
     }
