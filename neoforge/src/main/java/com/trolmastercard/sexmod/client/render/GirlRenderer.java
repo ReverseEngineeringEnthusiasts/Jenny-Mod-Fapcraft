@@ -1,0 +1,33 @@
+package com.trolmastercard.sexmod.client.render;
+
+import com.geckolib.renderer.GeoEntityRenderer;
+import com.geckolib.renderer.base.GeoRenderState;
+import com.trolmastercard.sexmod.entity.BaseGirlEntity;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import org.jspecify.annotations.Nullable;
+
+/** Renders any {@link BaseGirlEntity} with a {@link GirlGeoModel}, plus the scene partner's body. */
+public class GirlRenderer<T extends BaseGirlEntity> extends GeoEntityRenderer<T, LivingEntityRenderState> {
+    // GeckoLib injects GeoRenderState into LivingEntityRenderState at runtime only, so the layer's
+    // generic bound cannot be met statically here: attach it raw.
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public GirlRenderer(EntityRendererProvider.Context context, String name) {
+        super(context, new GirlGeoModel<>(name));
+        this.shadowRadius = 0.4F;
+        this.withRenderLayer((com.geckolib.renderer.layer.GeoRenderLayer) new OutfitBonesLayer((com.geckolib.renderer.base.GeoRenderer) this));
+        this.withRenderLayer((com.geckolib.renderer.layer.GeoRenderLayer) new PartnerBodyLayer((com.geckolib.renderer.base.GeoRenderer) this));
+    }
+
+    @Override
+    public void addRenderData(T girl, @Nullable Void relatedObject, LivingEntityRenderState renderState, float partialTick) {
+        // GeckoLib mixes GeoRenderState into every EntityRenderState at runtime.
+        ((GeoRenderState) renderState).addGeckolibData(GirlGeoModel.DRESSED, girl.isDressed());
+    }
+
+    /** The girl stays visible while the camera sits inside her rig's partner head. */
+    @Override
+    public boolean shouldRender(T girl, net.minecraft.client.renderer.culling.Frustum frustum, double camX, double camY, double camZ) {
+        return girl.isInScene() || super.shouldRender(girl, frustum, camX, camY, camZ);
+    }
+}

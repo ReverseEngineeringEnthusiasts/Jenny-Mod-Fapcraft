@@ -1,0 +1,192 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.150'
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = "fapcraft-${minecraft_version}"
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+// Dev-only helpers (never in the released jar): src/dev holds the scene preview hook used with
+// `./gradlew runClient -Dsexmod.devScene=<option>` style runs (see DevScenePreview).
+sourceSets {
+    dev {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+configurations {
+    devImplementation.extendsFrom implementation
+}
+
+repositories {
+    maven {
+        name = 'GeckoLib'
+        url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
+        content { includeGroup 'com.geckolib' }
+    }
+}
+
+neoForge {
+    version = project.neo_version
+
+    runs {
+        client {
+            client()
+            sourceSet = sourceSets.dev
+            // -Psexmod.devScene=<option id> starts that scene with Jenny on world join;
+            // -Psexmod.devWorld=<save name> opens that singleplayer save directly.
+            if (project.hasProperty('sexmod.devScene')) {
+                systemProperty 'sexmod.devScene', project.property('sexmod.devScene').toString()
+            }
+            if (project.hasProperty('sexmod.devWorld')) {
+                programArguments.addAll('--quickPlaySingleplayer', project.property('sexmod.devWorld').toString())
+            }
+        }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+        gameTestServer {
+            type = 'gameTestServer'
+            systemProperty 'sexmod.gametests', 'true'
+        }
+        configureEach {
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            logLevel = org.slf4j.event.Level.INFO
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+            sourceSet(sourceSets.dev)
+        }
+    }
+
+    // Puts Minecraft, NeoForge and their libraries on the JUnit classpath.
+    addModdingDependenciesTo(sourceSets.dev)
+
+    unitTest {
+        enable()
+        testedMod = mods."${mod_id}"
+    }
+}
+
+dependencies {
+    implementation "com.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    var replaceProperties = [
+            minecraft_version: minecraft_version,
+            neo_version      : neo_version,
+            geckolib_version : geckolib_version,
+            mod_id           : mod_id,
+            mod_name         : mod_name,
+            mod_license      : mod_license,
+            mod_version      : mod_version,
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from 'src/main/templates'
+    into 'build/generated/sources/modMetadata'
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+// The models, animations, textures, sounds and translations still live in the 1.12.2
+// tree (../src/main/resources). Rather than keep a second 56 MB copy in git, this task
+// rearranges them into the layout 26.x and GeckoLib 5 expect:
+//   geo/<girl>/*.geo.json              -> assets/sexmod/geckolib/models/<girl>/
+//   animations/<girl>/*.animation.json -> assets/sexmod/geckolib/animations/<girl>/
+//   lang/*.lang                        -> assets/sexmod/lang/*.json (entity/item keys renamed)
+// Files under src/main/resources win over generated ones; new translations go in
+// src/main/lang/<locale>.json and are merged over the converted .lang entries. Once the 1.12.2 tree is retired,
+// copy build/generated/legacyAssets into src/main/resources and delete this task.
+abstract class MigrateLegacyAssets extends DefaultTask {
+    @InputDirectory
+    abstract DirectoryProperty getLegacyAssets()
+
+    // Translations added by the port, merged over the converted .lang files (<locale>.json).
+    @InputDirectory
+    abstract DirectoryProperty getExtraLang()
+
+    @OutputDirectory
+    abstract DirectoryProperty getOutputDir()
+
+    @javax.inject.Inject
+    abstract FileSystemOperations getFs()
+
+    @TaskAction
+    void migrate() {
+        File src = legacyAssets.get().asFile
+        File out = outputDir.get().asFile
+        fs.delete { delete out }
+        File base = new File(out, 'assets/sexmod')
+
+        fs.copy { from(new File(src, 'geo')); include '**/*.json'; into(new File(base, 'geckolib/models')) }
+        fs.copy { from(new File(src, 'animations')); include '**/*.json'; into(new File(base, 'geckolib/animations')) }
+        fs.copy { from(new File(src, 'textures')); exclude '**/*.txt'; into(new File(base, 'textures')) }
+        fs.copy { from(new File(src, 'sounds')); include '**/*.ogg'; into(new File(base, 'sounds')) }
+        // 1.12.2 subtitles were bare words with no translations; drop them rather than log errors.
+        def sounds = new groovy.json.JsonSlurper().parse(new File(src, 'sounds.json'), 'UTF-8')
+        sounds.values().each { it.remove('subtitle') }
+        new File(base, 'sounds.json').setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(sounds)), 'UTF-8')
+
+        File langOut = new File(base, 'lang')
+        langOut.mkdirs()
+        new File(src, 'lang').listFiles().findAll { it.name.endsWith('.lang') }.each { File lang ->
+            Map<String, String> entries = new LinkedHashMap<>()
+            lang.getText('UTF-8').replace('\uFEFF', '').readLines().each { String line ->
+                line = line.trim()
+                if (line.isEmpty() || line.startsWith('#') || !line.contains('=')) return
+                int eq = line.indexOf('=')
+                String key = line.substring(0, eq).trim()
+                String value = line.substring(eq + 1)
+                def legacyName = key =~ /^(entity|item)\.([a-z0-9_]+)\.name$/
+                if (legacyName.matches()) {
+                    key = "${legacyName.group(1)}.sexmod.${legacyName.group(2)}"
+                }
+                entries[key] = value
+            }
+            String name = lang.name.replace('.lang', '.json').toLowerCase(Locale.ROOT)
+            File extra = new File(extraLang.get().asFile, name)
+            if (extra.isFile()) {
+                entries.putAll((Map<String, String>) new groovy.json.JsonSlurper().parse(extra, 'UTF-8'))
+            }
+            new File(langOut, name).setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(entries)), 'UTF-8')
+        }
+    }
+}
+
+var migrateLegacyAssets = tasks.register('migrateLegacyAssets', MigrateLegacyAssets) {
+    legacyAssets = layout.projectDirectory.dir('../src/main/resources/assets/sexmod')
+    extraLang = layout.projectDirectory.dir('src/main/lang')
+    outputDir = layout.buildDirectory.dir('generated/legacyAssets')
+}
+sourceSets.main.resources.srcDir migrateLegacyAssets
+neoForge.ideSyncTask migrateLegacyAssets
+
+tasks.named('processResources', ProcessResources) {
+    // Hand-written files in src/main/resources override generated ones of the same path.
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+    dependsOn migrateLegacyAssets
+    // Tests run with the game's working directory, so hand them the absolute asset path.
+    systemProperty 'sexmod.geckolibAssets', layout.buildDirectory.dir('generated/legacyAssets/assets/sexmod/geckolib').get().asFile.absolutePath
+}

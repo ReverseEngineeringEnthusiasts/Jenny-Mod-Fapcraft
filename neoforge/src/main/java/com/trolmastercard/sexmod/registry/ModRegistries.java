@@ -1,0 +1,20 @@
+package com.trolmastercard.sexmod.registry;
+
+import com.trolmastercard.sexmod.network.ModNetwork;
+import net.neoforged.bus.api.IEventBus;
+
+/** Hooks every registry and mod-bus listener onto the mod event bus. */
+public final class ModRegistries {
+    private ModRegistries() {
+    }
+
+    public static void register(IEventBus modBus) {
+        ModEntities.ENTITIES.register(modBus);
+        ModItems.ITEMS.register(modBus);
+        ModSounds.SOUNDS.register(modBus);
+        ModMenus.MENUS.register(modBus);
+        modBus.addListener(ModEntities::registerAttributes);
+        modBus.addListener(ModItems::addToCreativeTabs);
+        modBus.addListener(ModNetwork::register);
+    }
+}

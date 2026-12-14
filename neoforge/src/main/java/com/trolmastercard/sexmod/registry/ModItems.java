@@ -1,0 +1,25 @@
+package com.trolmastercard.sexmod.registry;
+
+import com.trolmastercard.sexmod.Fapcraft;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.SpawnEggItem;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+public final class ModItems {
+    public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(Fapcraft.MOD_ID);
+
+    public static final DeferredItem<SpawnEggItem> JENNY_SPAWN_EGG = ITEMS.registerItem(
+            "jenny_spawn_egg", SpawnEggItem::new, props -> props.spawnEgg(ModEntities.JENNY.get()));
+
+    private ModItems() {
+    }
+
+    static void addToCreativeTabs(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
+            event.accept(new ItemStack(JENNY_SPAWN_EGG.get()));
+        }
+    }
+}

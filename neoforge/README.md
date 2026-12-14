@@ -1,0 +1,101 @@
+# Fapcraft for NeoForge 26.1.2 (port in progress)
+
+Adults only (18+). This directory is the 26.1.2 port of the 1.12.2 mod in `../src`.
+The 1.12.2 code stays where it is as the reference until every girl is ported.
+
+| | |
+|---|---|
+| Minecraft | 26.1.2 (unobfuscated, so no mappings or reobfuscation) |
+| Loader | NeoForge 26.1.2.130, built with ModDevGradle 2.0.150 |
+| Animation | GeckoLib 5.5.3 (`com.geckolib:geckolib-neoforge-26.1.2`) |
+| Java | 25 |
+
+## Build, test, run
+
+```bash
+cd neoforge
+./gradlew build              # jar in build/libs/, runs the unit tests
+./gradlew runGameTestServer  # server-side GameTests for scenes and request validation
+./gradlew runClient          # dev client
+```
+
+To look at a scene without playing it, the dev-only `src/dev` source set (never in the jar)
+has a preview hook. Copy a world into `run/saves/<name>`, then:
+
+```bash
+xvfb-run -a ./gradlew runClient -Psexmod.devScene=blowjob -Psexmod.devWorld=<name>
+```
+
+It makes the player creative at 0/0, spawns Jenny, starts the option, switches camera
+modes, saves `run/screenshots/scene-<tick>.png` and closes the game.
+
+The build downloads from `maven.neoforged.net`, Mojang's `piston-meta`/`piston-data`/
+`libraries.minecraft.net`/`resources.download.minecraft.net`, and GeckoLib's
+`dl.cloudsmith.io` maven.
+
+## Assets
+
+Models, animations, textures, sounds and translations are not duplicated here. The
+`migrateLegacyAssets` task copies them from `../src/main/resources/assets/sexmod` into the
+26.x/GeckoLib 5 layout at build time:
+
+- `geo/<girl>/*.geo.json` → `assets/sexmod/geckolib/models/<girl>/`
+- `animations/<girl>/*.animation.json` → `assets/sexmod/geckolib/animations/<girl>/`
+- `lang/*.lang` → `lang/*.json` (`entity.jenny.name` becomes `entity.sexmod.jenny`, likewise `item.*`)
+
+New translation keys go in `src/main/lang/<locale>.json` and are merged over the converted
+ones. Files in `src/main/resources` override generated files at the same path.
+
+## What changed in the design
+
+In 1.12.2 the client drove everything. When an animation reached a keyframe such as
+`stripDone`, the client told the server which action came next, and many packets carried
+player UUIDs, item stacks or positions for the server to apply. Here:
+
+- **The server runs scenes.** `SceneTimings` reads the keyframe times (`becomeNude`,
+  `...Done`) from the animation JSON in the jar, and `BaseGirlEntity.tick()` advances the
+  scene. The animations stay the single source of truth for timing.
+- **Clients only ask.** `RequestGirlActionPayload` (an option id) and `SceneInputPayload`
+  (faster, finish, leave) are the only server-bound packets. Handlers take the player from
+  the connection and check the distance. The girl then checks her owner, whether she is
+  busy, and whether she actually offers that option, and the server takes the price from
+  the player's inventory itself, all or nothing.
+- **Scenes are not saved.** A girl always loads idle with no partner.
+
+## Status
+
+Ported:
+- Jenny: entity, attributes, spawn egg, GeckoLib 5 renderer with the dressed and nude
+  models, movement/action/eyes animation controllers, and the action menu (blowjob,
+  boobjob, doggy, strip/dress up, at the 1.12.2 prices).
+- Scene flow for all of Jenny's options. Holding sneak keeps the fast loop going (she
+  drops back to the slow loop one cycle after you let go), jump finishes once the meter is
+  full, Right Shift (rebindable) leaves, and walking more than 12 blocks away ends the scene.
+- Scene client side: the partner is drawn as the rig's `steve` body with their own skin
+  (slim or wide arms), their real model and first-person hand are hidden, the first-person
+  camera sits at the partner's eyes (or `boyCam` for actions made for it), movement and
+  attack/use clicks are locked, she and the partner face each other.
+- All of Jenny's sound and dialogue keyframes, the horny meter HUD and the black wipe.
+  Every legacy sound is registered from `sounds.json`.
+- Tests: `SceneTimingsTest`, `LegacyGeckoAssetsTest` (GeckoLib 5 bakes Jenny's files) and
+  8 GameTests covering scene flow, hijacking by other players, range, unknown options,
+  owners, prices and the sneak/jump loop rules.
+
+Checked by hand: a dev client under Xvfb (software GL) ran the blowjob scene; screenshots
+show the rig, partner skin, hidden real body, first-person view and HUD as intended. Not
+checked: sounds (no audio device in the container), slim-arm skins, other actions' poses.
+
+Not ported yet:
+- Companion systems: following, home, equipment and armor bones (the `armor*` bones are
+  hidden until then), combat.
+- Player skin tinting is approximated: the rig parts that sampled the skin's unused corner
+  use the mod's skin and blush tones from `textures/entity/partner_tint.png`.
+- The horny potion and the bed search for doggy.
+- The other girls, the kobold tribes, Galath, items, world generation, commands, custom
+  models and the guide book.
+
+Notes for the next ports:
+- 37 of the 40 legacy GeckoLib files bake in GeckoLib 5. The animation files for Allie,
+  Goblin and Galath fail on `"relative_to": {"rotation": "entity"}`, which GeckoLib 5
+  expects as a string. Fix the files or add a migration step before porting those girls.
+- To check a girl's files, add her folder name to `LegacyGeckoAssetsTest.PORTED`.

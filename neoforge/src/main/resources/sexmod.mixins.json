@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "package": "com.trolmastercard.sexmod.mixin",
+  "mixins": [],
+  "client": [
+    "CameraMixin",
+    "ClientInputAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "minVersion": "0.8"
+}
