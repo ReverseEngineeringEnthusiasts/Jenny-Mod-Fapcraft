@@ -1,18 +1,18 @@
 # Handoff: where the port stands and how to continue
 
-Last updated: 2026-12-14, after porting Bia, the slime girl and Bee.
+Last updated: 2026-12-14, after porting Luna.
 
 ## State
 
-- Branch `claude/hopeful-newton-691v2m`, opened as a pull request to `master`.
-- `./gradlew build` passes, and `./gradlew runGameTestServer` reports "All 45 required tests
-  passed" (44 mod GameTests + 1 external). It passed twice in a row.
-- Ported girls: Jenny, Ellie, Bia, the slime girl (`sexmod:slime_girl`), Bee (`sexmod:bee`).
-  Each has a spawn egg in the Spawn Eggs tab.
-- Not checked in the preview client: Bia, the slime girl and Bee. Their server logic is covered
+- Branch `claude/pensive-albattani-698d3f` (the earlier work was merged to `master` in #6).
+- `./gradlew build` passes, and `./gradlew runGameTestServer` reports "All 51 required tests
+  passed" (50 mod GameTests + 1 external).
+- Ported girls: Jenny, Ellie, Bia, the slime girl (`sexmod:slime_girl`), Bee (`sexmod:bee`),
+  Luna (`sexmod:luna`). Each has a spawn egg in the Spawn Eggs tab.
+- Not checked in the preview client: Bia, the slime girl, Bee and Luna. Their server logic is covered
   by GameTests, and their GeckoLib files bake (`LegacyGeckoAssetsTest`). Nothing else about them
   has been looked at: rendering, camera angles, bone hiding, sounds or the Bee's flight.
-- Left to port: Luna (the cat girl) and Allie, then Kobold tribes, Goblin and Galath (only the
+- Left to port: Allie, then Kobold tribes, Goblin and Galath (only the
   content `CONTENT-EXCLUSIONS.md` allows), then items, world generation, commands and config.
 - The agreed plan: **port every character first, then test each one in the Xvfb preview and fix
   what is wrong.**
@@ -87,6 +87,11 @@ when asked.
 ---
 
 ## Known open points
+
+- Luna, not ported: her idle fishing (the `luna_hook` entity, `LunaRodItem`, the rod slot in her
+  equipment menu, the catch she eats or throws away; actions `FISHING_*`). Her default iron axe
+  is not given either (no port girl gets 1.12.2's starting weapon yet). Her `turnPartner(180, 0)`
+  for the sitting scene follows 1.12.2's yaw; the pitch is a guess.
 
 - Slime girl, not ported: her pregnancy, the wild slime it produces and its growing up into a
   new slime girl, and her hopping (she walks with the player-form walk animation).

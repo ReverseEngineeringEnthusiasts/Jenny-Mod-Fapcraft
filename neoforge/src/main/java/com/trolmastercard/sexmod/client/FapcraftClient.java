@@ -41,5 +41,8 @@ public final class FapcraftClient {
                 context -> new GirlRenderer<>(context, "slime", new GirlGeoModel<>("slime", "armored", "nude"), ArmorBones.SLIME));
         event.registerEntityRenderer(ModEntities.BEE.get(),
                 context -> new GirlRenderer<>(context, "bee", new GirlGeoModel<>("bee", "armored", "bee"), ArmorBones.NONE));
+        // Luna's assets are named "cat"; 1.12.2 used the same geometry for both outfits.
+        event.registerEntityRenderer(ModEntities.LUNA.get(),
+                context -> new GirlRenderer<>(context, "cat", new GirlGeoModel<>("cat", "cat", "cat"), ArmorBones.LUNA));
     }
 }

@@ -75,7 +75,8 @@ At a glance (December 2026):
 | Bia | Done |
 | Slime girl | Done, scenes from her menu (pregnancy, wild slimes and hopping not ported) |
 | Bee | Done, scene from her menu (natural spawning not ported) |
-| Luna, Allie | Not started (Allie needs the `relative_to` fix) |
+| Luna | Done, scenes from her menu (her idle fishing not ported) |
+| Allie | Not started (needs the `relative_to` fix) |
 | Kobold tribes, goblins, Galath | Not started; parts need decisions (`CONTENT-EXCLUSIONS.md`) |
 | Manglelie, forced scenes, horny potion on NPC girls | Not ported on purpose |
 | Items (12 in 1.12.2), commands (5), world generation, natural spawns, `sexmod.json` config, player forms, custom models, guide book | Not started |
@@ -126,14 +127,21 @@ Ported:
   27-slot chest for her master and follows, goes home and takes a new home, but does not fight,
   ride or wear equipment. A wild bee still flies up to a player now and then and shows hearts,
   but nothing starts unless the player picks it (1.12.2 locked the player in).
+- Luna (`sexmod:luna`, assets named `cat`): entity, spawn egg, renderer, her lines, hurt and
+  death sounds, creepers keeping away from her, and her scenes at the 1.12.2 fish prices: sex
+  (3 raw cod; she eats the fish, then leads the partner to the nearest bed, sits at its edge and
+  starts once the partner stands within 1.25 blocks for 25 ticks), touch boobs (2 raw salmon,
+  with its two slow variants) and a free head pat. Not ported yet: her idle fishing (hook
+  entity, rod, rod slot, eating or throwing away the catch).
 - Tests: `SceneTimingsTest`, `LegacyGeckoAssetsTest` (GeckoLib 5 bakes Jenny's and Ellie's
-  files) and 44 GameTests covering scene flow, hijacking by other players, range, unknown options,
+  files) and 50 GameTests covering scene flow, hijacking by other players, range, unknown options,
   owners, prices, the sneak/jump loop rules, every companion command and its refusals, the
   equipment slot rules, downed/revive, regeneration and a fight, and Ellie's options by
   outfit, the carry loop and its variants, dress up, refusals during a scene, no bed, and both
   bed scenes from the walk to the start, leaving on the way included; Bia's talk menu step (partner
   only, only then), both her bed scenes and head pat; the slime girl's and Bee's scenes starting
-  from the menu only (standing next to them starts nothing), Bee's taming and her chest.
+  from the menu only (standing next to them starts nothing), Bee's taming and her chest;
+  Luna's fish prices, touching with its variants, head pat, no bed, the bed scene and creepers.
 
 Checked by hand: a dev client under Xvfb (software GL) ran the blowjob scene; screenshots
 show the rig, partner skin, hidden real body, first-person view and HUD as intended. The
@@ -150,10 +158,10 @@ missionary and the carry). Not checked for Ellie: her sounds, her combat poses a
 positions, armor on her model, and the front third-person camera during scenes (it ends up
 inside her model).
 
-Bia, the slime girl and Bee have **not** been checked in the preview client yet: only their
+Bia, the slime girl, Bee and Luna have **not** been checked in the preview client yet: only their
 GameTests (server logic) and the GeckoLib bake test (their files load) ran. Their rendering,
 camera angles (`turnPartner` values were chosen from the 1.12.2 code, not looked at), bone
-hiding, sounds and the Bee's flight are unverified. The plan is to port every girl first and
+hiding, sounds, the Bee's flight and Luna's walk/run/fly switch are unverified. The plan is to port every girl first and
 then check and fix each one in the preview.
 
 Not ported yet, or known problems:

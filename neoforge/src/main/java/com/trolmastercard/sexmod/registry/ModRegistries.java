@@ -1,6 +1,8 @@
 package com.trolmastercard.sexmod.registry;
 
+import com.trolmastercard.sexmod.entity.LunaEntity;
 import com.trolmastercard.sexmod.network.ModNetwork;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.bus.api.IEventBus;
 
 /** Hooks every registry and mod-bus listener onto the mod event bus. */
@@ -16,5 +18,6 @@ public final class ModRegistries {
         modBus.addListener(ModEntities::registerAttributes);
         modBus.addListener(ModItems::addToCreativeTabs);
         modBus.addListener(ModNetwork::register);
+        NeoForge.EVENT_BUS.addListener(LunaEntity::onEntityJoinLevel);
     }
 }

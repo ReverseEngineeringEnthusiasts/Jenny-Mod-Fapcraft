@@ -6,6 +6,7 @@ import com.trolmastercard.sexmod.entity.BeeGirlEntity;
 import com.trolmastercard.sexmod.entity.BiaEntity;
 import com.trolmastercard.sexmod.entity.EllieEntity;
 import com.trolmastercard.sexmod.entity.JennyEntity;
+import com.trolmastercard.sexmod.entity.LunaEntity;
 import com.trolmastercard.sexmod.entity.SlimeGirlEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -40,6 +41,11 @@ public final class ModEntities {
             "bee", BeeGirlEntity::new, MobCategory.CREATURE,
             builder -> builder.sized(0.3F, 1.5F).eyeHeight(1.3F).clientTrackingRange(10));
 
+    // 1.12.2: the shared girl size (LunaEntity never set its own) and eye height 1.34.
+    public static final DeferredHolder<EntityType<?>, EntityType<LunaEntity>> LUNA = ENTITIES.registerEntityType(
+            "luna", LunaEntity::new, MobCategory.CREATURE,
+            builder -> builder.sized(0.49F, 1.95F).eyeHeight(1.34F).clientTrackingRange(10));
+
     private ModEntities() {
     }
 
@@ -49,5 +55,6 @@ public final class ModEntities {
         event.put(BIA.get(), BaseGirlEntity.createAttributes().build());
         event.put(SLIME_GIRL.get(), BaseGirlEntity.createAttributes().build());
         event.put(BEE.get(), BeeGirlEntity.createBeeAttributes().build());
+        event.put(LUNA.get(), BaseGirlEntity.createAttributes().build());
     }
 }

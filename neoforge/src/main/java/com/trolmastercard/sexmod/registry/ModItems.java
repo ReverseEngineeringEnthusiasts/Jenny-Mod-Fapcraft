@@ -25,6 +25,9 @@ public final class ModItems {
     public static final DeferredItem<SpawnEggItem> BEE_SPAWN_EGG = ITEMS.registerItem(
             "bee_spawn_egg", SpawnEggItem::new, props -> props.spawnEgg(ModEntities.BEE.get()));
 
+    public static final DeferredItem<SpawnEggItem> LUNA_SPAWN_EGG = ITEMS.registerItem(
+            "luna_spawn_egg", SpawnEggItem::new, props -> props.spawnEgg(ModEntities.LUNA.get()));
+
     private ModItems() {
     }
 
@@ -35,6 +38,7 @@ public final class ModItems {
             event.accept(new ItemStack(BIA_SPAWN_EGG.get()));
             event.accept(new ItemStack(SLIME_GIRL_SPAWN_EGG.get()));
             event.accept(new ItemStack(BEE_SPAWN_EGG.get()));
+            event.accept(new ItemStack(LUNA_SPAWN_EGG.get()));
         }
     }
 }

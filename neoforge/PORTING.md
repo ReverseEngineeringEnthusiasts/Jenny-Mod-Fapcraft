@@ -198,8 +198,8 @@ animation (not ported: 1.12.2 faked the item use count), the run animation thres
 
 ## After companions
 
-1. The other NPC girls. Done: Ellie, Bia, the slime girl, Bee (`<Name>Entity`, `<Name>GameTests`).
-   Left: Luna (the cat girl) and Allie. Manglelie is not ported (see `CONTENT-EXCLUSIONS.md`).
+1. The other NPC girls. Done: Ellie, Bia, the slime girl, Bee, Luna (`<Name>Entity`,
+   `<Name>GameTests`). Left: Allie. Manglelie is not ported (see `CONTENT-EXCLUSIONS.md`).
    Each has a `docs/characters/<name>.md` reference (animations, keyframes, dialogue, sounds,
    bone groups, quirks).
    - The pattern is `BiaEntity` / `BeeGirlEntity`: an `AnimTable` (action -> animation), options,
@@ -222,7 +222,12 @@ animation (not ported: 1.12.2 faked the item use count), the run animation thres
      added for ground navigation.
    - Turn the partner with `turnPartner(yaw, pitch)` when a scene starts, where 1.12.2 set
      `rotationYaw`. The first-person camera uses the partner's own rotation.
-   - A loop with variants uses `DATA_VARIANT`, re-rolled on the server.
+   - A loop with variants uses `DATA_VARIANT`, re-rolled on the server. An input loop whose
+     variant changes each cycle (Luna's `TOUCH_BOOBS_SLOW`) keeps its animation length, re-rolls
+     on `isLastTick` and calls `restartActionTimer()`.
+   - The GameTest mock player is always creative (`isCreative()` is hard-wired), so it never
+     pays. Check prices with `GirlOption.takePrice` on its inventory (`LunaGameTests.fishPrices`).
+   - Game-bus listeners (Luna's creeper goal) are added in `ModRegistries.register`.
    - Spawn eggs: recolour Jenny's egg texture with the 1.12.2 egg colours
      (`registerSpawnEntity` in the legacy `ModEntities`); add the girl's folder to
      `LegacyGeckoAssetsTest.PORTED`.
