@@ -46,6 +46,7 @@ public final class ModGameTests {
         test("owned_girl_refuses_others", 20, ModGameTests::ownedGirlRefusesOthers);
         test("price_is_all_or_nothing", 20, ModGameTests::priceIsAllOrNothing);
         test("scene_input_drives_loops", 1800, ModGameTests::sceneInputDrivesLoops);
+        CompanionGameTests.addAll();
     }
 
     private ModGameTests() {
@@ -59,7 +60,7 @@ public final class ModGameTests {
         modBus.addListener(ModGameTests::registerTests);
     }
 
-    private static void test(String name, int maxTicks, Consumer<GameTestHelper> body) {
+    static void test(String name, int maxTicks, Consumer<GameTestHelper> body) {
         FUNCTIONS.register(name, () -> body);
         TESTS.add(new Test(name, maxTicks));
     }
@@ -193,21 +194,21 @@ public final class ModGameTests {
 
     // ------------------------------------------------------------------ helpers
 
-    private static JennyEntity jenny(GameTestHelper helper) {
+    static JennyEntity jenny(GameTestHelper helper) {
         JennyEntity jenny = helper.spawn(ModEntities.JENNY.get(), new Vec3(0.5, 1, 0.5));
         jenny.setNoAi(true); // keep her in place; scene logic does not depend on goals
         return jenny;
     }
 
     @SuppressWarnings("removal")
-    private static ServerPlayer player(GameTestHelper helper, double xOffset) {
+    static ServerPlayer player(GameTestHelper helper, double xOffset) {
         ServerPlayer player = helper.makeMockServerPlayerInLevel();
         Vec3 pos = helper.absoluteVec(new Vec3(0.5 + xOffset, 1, 0.5));
         player.setPos(pos.x, pos.y, pos.z);
         return player;
     }
 
-    private static void done(GameTestHelper helper, ServerPlayer... players) {
+    static void done(GameTestHelper helper, ServerPlayer... players) {
         for (ServerPlayer player : players) {
             helper.getLevel().getServer().getPlayerList().remove(player);
         }

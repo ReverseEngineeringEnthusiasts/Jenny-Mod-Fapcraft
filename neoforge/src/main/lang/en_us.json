@@ -10,5 +10,6 @@
   "message.sexmod.cannot_afford": "You need %s for that.",
   "message.sexmod.scene_controls": "Hold sneak: faster  -  Jump when the meter is full: finish  -  %s: leave",
   "key.sexmod.leave_scene": "Leave scene",
-  "key.category.sexmod.main": "Fapcraft"
+  "key.category.sexmod.main": "Fapcraft",
+  "message.sexmod.home_set": "%s will come back here when sent home."
 }

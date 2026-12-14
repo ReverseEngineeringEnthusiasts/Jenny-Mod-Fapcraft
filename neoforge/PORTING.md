@@ -86,6 +86,11 @@ already found, and the plan for the remaining work. Update it as you go.
   `"relative_to": {"rotation": "entity"}` must become a string. Fix this in
   `migrateLegacyAssets` before porting those girls. `LegacyGeckoAssetsTest.PORTED` checks that
   a girl's files bake.
+- **Unit tests have no bound item components or tags** ("Components not bound yet"). Anything
+  that makes an `ItemStack` or checks a tag is a GameTest.
+- **GameTests:** entities spawned outside the small `empty` test structure do not tick. Keep
+  girls at the usual spot (`ModGameTests.jenny`) and use one test per girl.
+- **Goals need their attributes:** `TemptGoal` crashes the mob's tick without `TEMPT_RANGE`.
 - **Faithful quirks kept on purpose:**
   - Jenny's eyes only blink while idle.
   - Fast loops fall back to the slow loop one cycle after FASTER input stops. The client
@@ -96,60 +101,46 @@ already found, and the plan for the remaining work. Update it as you go.
   - Minecraft 26.x uses official names (`Identifier`, `ValueInput`/`ValueOutput`,
     `GuiGraphicsExtractor` with `extract*` methods and ARGB colours).
 
-## Companion systems: where it stopped
+## Companion systems
 
-Done (commit "Start companion systems"):
-- `entity/GirlEquipment`: weapon → MAINHAND, bow → OFFHAND, plus the four armor slots, with the
-  1.12.2 item rules.
-- `menu/GirlEquipmentMenu` and `registry/ModMenus`: 6 slots at the old `girlinventory.png`
-  positions. The server menu edits her equipment directly. `stillValid` requires the master
-  within 8 blocks.
-- `entity/CompanionGoal`: port of `GirlFollowGoal` (IDLE / FOLLOW / ATTACK / RIDE / DOWNED,
-  melee via `doHurtTarget`, bow shots, teleport beyond follow range). **Not registered yet.**
-- `BaseGirlEntity`: `DATA_ATTACK_MODE`, `DATA_ATTACK_COUNT`, `getMasterPlayer`,
-  `isCompanionFree`, `isDowned`, `startAttackAnimation`.
+Done, server side (all covered by GameTests in `gametest/CompanionGameTests.java`):
+- **Menu.** `BaseGirlEntity.options(player)` is final: companion commands first, then the girl's
+  `sceneOptions(player)`. No master: `followme`. For the master: `stopfollowme`, `setnewhome`,
+  `gohome` (only with a home in the same dimension) and `equipment`. Companion commands are free,
+  need no partner and are handled in `BaseGirlEntity.runCompanionCommand`, after the usual
+  `refusalFor` checks.
+- **Busy.** `refusalFor` now accepts the companion actions (ATTACK, BOW, SIT, RIDE) as "free";
+  DOWNED, THROW_PEARL and scenes are busy. Before a scene starts, `leaveCompanionPose` gets her
+  off any mount and back to NULL.
+- **Commands.** `followme` sets the master; `stopfollowme` clears it; `setnewhome` stores her
+  `blockPosition()` (synced as `DATA_HOME`, saved as `Home` + `HomeDimension`); `gohome` releases
+  her and plays THROW_PEARL. `throwpearl` fires `pearl` twice: the first is the throw (sound),
+  the second (2.875 s) teleports her home and ends the action (`SceneTimings.occurrenceAt`).
+  `equipment` opens `GirlEquipmentMenu` on the server.
+- **Home default.** As in 1.12.2, a girl without a home takes the spot where she first ticks,
+  so `gohome` is effectively always offered to the master.
+- **Dialogue** after a server decision goes through `speak(key, args)`: a system chat line to
+  players within 40 blocks. Keys come from `companionDialogue(line)` (Jenny: `followme`, `bye`,
+  `bye2`; Ellie/Bia have their own `stopfollowme`/`gohome` keys, so override it for them).
+- **Goals and attributes.** `CompanionGoal` at priority 1, `OpenDoorGoal`, `TemptGoal` (emerald,
+  diamond, gold ingot, ender pearl, 0.67) and the stroll only while she has no master online.
+  Attributes add `ATTACK_DAMAGE` 1, `ATTACK_SPEED` 4, `ATTACK_KNOCKBACK` 0 and `TEMPT_RANGE` 10.
+  Drop chance 2.0 for all six equipment slots.
+- **Downed.** `die` downs a girl with a master (health 1, DOWNED) unless the source bypasses
+  invulnerability (`/kill`, the void). While downed, `hurtServer` ignores everything else and she
+  takes no requests. `heal` to full health revives her. Losing her master also revives her.
+  DOWNED is the one action that is saved (`Downed`).
+- **Regeneration** every 80 ticks while hurt: +1 without a master; with one, +4 (or +1 with a
+  monster within 7 blocks) plus as many heart particles.
+- **Jenny's animations.** ATTACK plays `attack{count % 3}` on both sides (`animationFor`), and
+  the action controller resets when the count changes. The movement controller picks
+  run/fastwalk/walk from her client position delta (`RUN_SPEED` 0.17, `FAST_WALK_SPEED` 0.09
+  blocks per tick, estimated from vanilla mob movement, not measured).
+- **Equipment rules.** Armor slots take only items that give armor in that slot (1.12.2 took
+  only `ItemArmor`): no elytra, pumpkins or heads.
 
 To do, in order:
-1. **Menu options.** Make `BaseGirlEntity.options(player)` final: companion options first, then
-   an abstract `sceneOptions(player)` (rename Jenny's `options`). Companion options are free and
-   need no partner:
-   - With no master: `followme`.
-   - For the master: `stopfollowme`, `setnewhome`, `gohome` (only once a home is set) and
-     `equipment`.
-
-   In `handleActionRequest`, handle these ids in the base class instead of `startOption`.
-   Labels already exist as `action.names.*`.
-2. **What each command does:**
-   - `followme` sets the master and says `<girl>.dialogue.followme` with the player's name.
-   - `stopfollowme` clears the master and says `bye`.
-   - `setnewhome` stores the girl's `blockPosition()`. Save it as `Home` (long) in
-     `addAdditionalSaveData`.
-   - `gohome` plays `THROW_PEARL`. At the `pearl` keyframe tick (server, via `isKeyframe`) she
-     teleports home and the master is cleared; she says `bye2`.
-   - `equipment` calls `player.openMenu(new SimpleMenuProvider((id, inv, p) -> GirlEquipmentMenu.server(id, inv, this), getDisplayName()))`.
-3. **Goals:**
-   - Register `CompanionGoal` at priority 1.
-   - Add a `TemptGoal` for emerald, diamond, gold ingot and ender pearl at speed ~0.67.
-   - Add `OpenDoorGoal` (call `setCanOpenDoors` on the ground navigation).
-   - The stroll goal runs only while `getMasterPlayer() == null`.
-   - Attributes: `ATTACK_DAMAGE` 1, `ATTACK_SPEED` 4, `ATTACK_KNOCKBACK`.
-   - In the constructor, call `setDropChance(slot, 2.0F)` for all six slots so equipment always
-     drops on death.
-4. **Downed state and regeneration:**
-   - Override `die`: while she has a master and is not downed, set health 1 and action `DOWNED`
-     instead of dying.
-   - While downed, `hurtServer` returns false unless the source is in
-     `DamageTypeTags.BYPASSES_INVULNERABILITY`.
-   - At full health she revives (action NULL).
-   - Regeneration every 80 ticks when hurt: +1 without a master; +4 with one, or +1 with heart
-     particles when a monster is within 7 blocks.
-5. **Jenny's animations:**
-   - `ATTACK` uses `attack{count % 3}`; force-reset the controller when `getAttackCount()`
-     changes.
-   - Other mappings: `BOW` → `bowcharge`, `THROW_PEARL` → `throwpearl`, `DOWNED`, `SIT` and
-     `RIDE`.
-   - Add `RUN` to the movement controller for horizontal speed above ~0.3 blocks per tick.
-6. **Client:**
+1. **Client:**
    - **`GirlEquipmentScreen`** (`AbstractContainerScreen`): blit `girlinventory.png` u33 v16,
      176×114, image height 114, no labels. Register it in `RegisterMenuScreensEvent`.
    - **Armor layer** (replaces `OutfitBonesLayer`). For each slot with armor, show the armor
@@ -170,12 +161,7 @@ To do, in order:
      - attack mode 1 shows the main hand, attack mode 2 the off-hand bow;
      - rotate X 140° for bows and slashes;
      - for attack variant 0 (stab), translate (0, -0.03, -0.2), then rotate X 50°.
-7. **Tests:**
-   - GameTests: follow command and ownership; others cannot open her equipment;
-     `stopfollowme` releases her; `setnewhome`/`gohome` teleports; downed instead of death;
-     revive on heal.
-   - A unit test for the `GirlEquipment.accepts` rules.
-   - Check the rendering with the Xvfb preview.
+2. Check the rendering with the Xvfb preview.
 
 ## After companions
 

@@ -53,7 +53,6 @@ public class JennyEntity extends BaseGirlEntity {
         loop(Action.DOGGYSLOW, "doggyslow");
         loop(Action.DOGGYFAST, "doggyfast_soft");
         once(Action.DOGGYCUM, "doggycum");
-        once(Action.ATTACK, "attack0");
         once(Action.BOW, "bowcharge");
         loop(Action.RIDE, "ride");
         loop(Action.SIT, "sit");
@@ -70,6 +69,16 @@ public class JennyEntity extends BaseGirlEntity {
     private static final RawAnimation IDLE = RawAnimation.begin().thenLoop("animation.jenny.idle");
     private static final RawAnimation WALK = RawAnimation.begin().thenLoop("animation.jenny.walk");
     private static final RawAnimation FAST_WALK = RawAnimation.begin().thenLoop("animation.jenny.fastwalk");
+    private static final RawAnimation RUN = RawAnimation.begin().thenLoop("animation.jenny.run");
+    /** The three melee swings; {@code getAttackCount() % 3} picks one (0 is the stab). */
+    private static final Anim[] ATTACKS = {
+            new Anim("animation.jenny.attack0", false), new Anim("animation.jenny.attack1", false), new Anim("animation.jenny.attack2", false)};
+    /** Horizontal blocks per tick, measured on the client from her position, above which she runs. */
+    private static final double RUN_SPEED = 0.17;
+    /** ... and above which she walks fast (following the master at a walk). */
+    private static final double FAST_WALK_SPEED = 0.09;
+    /** CLIENT: the attack count the action controller last started a swing for. */
+    private int shownAttack = -1;
     private static final RawAnimation NONE = RawAnimation.begin().thenLoop("animation.jenny.null");
     private static final RawAnimation BLINK = RawAnimation.begin().thenLoop("animation.jenny.fhappy");
 
@@ -92,14 +101,18 @@ public class JennyEntity extends BaseGirlEntity {
 
     @Override
     public @Nullable String animationFor(Action action) {
-        Anim anim = ANIMATIONS.get(action);
+        Anim anim = this.anim(action);
         return anim == null ? null : anim.name;
+    }
+
+    private @Nullable Anim anim(Action action) {
+        return action == Action.ATTACK ? ATTACKS[Math.floorMod(this.getAttackCount(), ATTACKS.length)] : ANIMATIONS.get(action);
     }
 
     // ------------------------------------------------------------------ menu and scenes
 
     @Override
-    public List<GirlOption> options(Player player) {
+    protected List<GirlOption> sceneOptions(Player player) {
         GirlOption clothes = this.isDressed()
                 ? new GirlOption("strip", List.of(new ItemStack(Items.GOLD_INGOT, 1)), true)
                 : new GirlOption("dressup", List.of(), false);
@@ -200,7 +213,10 @@ public class JennyEntity extends BaseGirlEntity {
                 return test.setAndContinue(NONE);
             }
             if (test.isMoving()) {
-                return test.setAndContinue(this.getDeltaMovement().horizontalDistanceSqr() > 0.01 ? FAST_WALK : WALK);
+                double dx = this.getX() - this.xo;
+                double dz = this.getZ() - this.zo;
+                double speed = Math.sqrt(dx * dx + dz * dz);
+                return test.setAndContinue(speed > RUN_SPEED ? RUN : speed > FAST_WALK_SPEED ? FAST_WALK : WALK);
             }
             return test.setAndContinue(IDLE);
         }).setSoundKeyframeHandler(event -> {
@@ -208,7 +224,12 @@ public class JennyEntity extends BaseGirlEntity {
         }));
         controllers.add(this.withKeyframes(new AnimationController<JennyEntity>("action", 2, test -> {
             Action action = this.getCurrentAction();
-            Anim anim = ANIMATIONS.get(action);
+            Anim anim = this.anim(action);
+            if (action == Action.ATTACK && this.getAttackCount() != this.shownAttack) {
+                // a new swing while the last one still shows: restart from its first frame
+                this.shownAttack = this.getAttackCount();
+                test.controller().reset();
+            }
             test.controller().setTransitionTicks(action.transitionTick);
             return test.setAndContinue(anim == null ? NONE : anim.raw);
         })));

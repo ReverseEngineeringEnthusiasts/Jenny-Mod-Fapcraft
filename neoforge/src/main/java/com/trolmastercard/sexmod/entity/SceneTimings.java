@@ -42,6 +42,28 @@ public final class SceneTimings {
     }
 
     /**
+     * Which occurrence of keyframe {@code event} fires {@code ticks} into {@code animation}: 0 for
+     * the first, 1 for the second, ... or -1 if none does. Some animations repeat a keyframe,
+     * e.g. {@code throwpearl} fires {@code pearl} at the throw and again at the landing.
+     */
+    public static int occurrenceAt(String file, String animation, String event, int ticks) {
+        Animation anim = animation(file, animation);
+        if (anim == null) {
+            return -1;
+        }
+        java.util.List<Double> times = anim.allEvents.get(event.toLowerCase(Locale.ROOT));
+        if (times == null) {
+            return -1;
+        }
+        for (int i = 0; i < times.size(); i++) {
+            if (toTicks(times.get(i)) == ticks) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /**
      * Ticks until the animation's {@code ...Done} keyframe, falling back to its length.
      * Empty for animations with neither (pure loops), which only end on player input.
      */
@@ -101,11 +123,13 @@ public final class SceneTimings {
                 String name = effect.getAsJsonObject().get("effect").getAsString();
                 String key = name.toLowerCase(Locale.ROOT);
                 anim.events.merge(key, time, Math::min);
+                anim.allEvents.computeIfAbsent(key, k -> new java.util.ArrayList<>()).add(time);
                 if (key.endsWith("done") && (anim.doneSeconds == null || time < anim.doneSeconds)) {
                     anim.doneSeconds = time;
                 }
             }
         }
+        anim.allEvents.values().forEach(java.util.Collections::sort);
         return anim;
     }
 
@@ -113,5 +137,7 @@ public final class SceneTimings {
         Double lengthSeconds;
         Double doneSeconds;
         final Map<String, Double> events = new HashMap<>();
+        /** Every time each keyframe fires, sorted. */
+        final Map<String, java.util.List<Double>> allEvents = new HashMap<>();
     }
 }

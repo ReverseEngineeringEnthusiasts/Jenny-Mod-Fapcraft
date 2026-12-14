@@ -2,18 +2,30 @@ package com.trolmastercard.sexmod.entity;
 
 import com.geckolib.animatable.GeoEntity;
 import com.geckolib.animatable.instance.AnimatableInstanceCache;
-import com.geckolib.util.GeckoLibUtil;
 import com.geckolib.animation.AnimationController;
+import com.geckolib.util.GeckoLibUtil;
+import com.trolmastercard.sexmod.menu.GirlEquipmentMenu;
 import com.trolmastercard.sexmod.registry.ModSounds;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
@@ -21,17 +33,26 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
+import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.TemptGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
+import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
+import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -55,6 +76,8 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
 
     /** Furthest a player may stand from a girl when asking her for something. */
     public static final double INTERACT_RANGE = 6.0;
+    /** Players this close hear what she says. */
+    public static final double CHAT_RANGE = 40.0;
     /** A scene ends if its partner wanders further away than this. */
     public static final double SCENE_LEASH = 12.0;
 
@@ -71,13 +94,20 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
     protected BaseGirlEntity(EntityType<? extends BaseGirlEntity> type, Level level) {
         super(type, level);
         this.setPersistenceRequired();
+        for (GirlEquipment piece : GirlEquipment.values()) {
+            this.setDropChance(piece.slot, 2.0F); // above 1: always drops, undamaged
+        }
     }
 
     public static AttributeSupplier.Builder createAttributes() {
         return PathfinderMob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 20.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.3)
-                .add(Attributes.FOLLOW_RANGE, 30.0);
+                .add(Attributes.FOLLOW_RANGE, 30.0)
+                .add(Attributes.ATTACK_DAMAGE, 1.0)
+                .add(Attributes.ATTACK_SPEED, 4.0)
+                .add(Attributes.ATTACK_KNOCKBACK, 0.0)
+                .add(Attributes.TEMPT_RANGE, 10.0);
     }
 
     // ------------------------------------------------------------------ per-girl hooks
@@ -88,8 +118,19 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
     /** The animation that plays for {@code action}, or {@code null} if this girl has none. */
     public abstract @Nullable String animationFor(Action action);
 
-    /** The options shown in the action menu, in order. */
-    public abstract List<GirlOption> options(Player player);
+    /**
+     * The options shown to {@code player} in the action menu, in order: the companion commands,
+     * then this girl's scenes. Both sides call it; the server also uses it to decide whether a
+     * requested option id is on offer.
+     */
+    public final List<GirlOption> options(Player player) {
+        List<GirlOption> options = new ArrayList<>(this.companionOptions(player));
+        options.addAll(this.sceneOptions(player));
+        return List.copyOf(options);
+    }
+
+    /** This girl's scene options (and anything else that is not a companion command), in order. */
+    protected abstract List<GirlOption> sceneOptions(Player player);
 
     /** Start the scene for {@code option}. The player has already been validated and charged. */
     protected abstract void startOption(ServerPlayer player, GirlOption option);
@@ -134,6 +175,7 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         builder.define(DATA_SCENE, "");
         builder.define(DATA_ATTACK_MODE, 0);
         builder.define(DATA_ATTACK_COUNT, 0);
+        builder.define(DATA_HOME, Optional.empty());
     }
 
     public String getSceneId() {
@@ -199,7 +241,199 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         this.entityData.set(DATA_MASTER, master == null ? "" : master.toString());
     }
 
-    // ------------------------------------------------------------------ companion (work in progress)
+    // ------------------------------------------------------------------ companion
+
+    /** Companion command ids, handled here for every girl. They are free and need no partner. */
+    public static final String FOLLOW = "followme", STOP_FOLLOW = "stopfollowme", SET_HOME = "setnewhome",
+            GO_HOME = "gohome", EQUIPMENT = "equipment";
+    private static final Set<String> COMPANION_COMMANDS = Set.of(FOLLOW, STOP_FOLLOW, SET_HOME, GO_HOME, EQUIPMENT);
+    /** Her home, synced so the client menu knows whether to offer "go home". */
+    public static final EntityDataAccessor<Optional<BlockPos>> DATA_HOME =
+            SynchedEntityData.defineId(BaseGirlEntity.class, EntityDataSerializers.OPTIONAL_BLOCK_POS);
+    /** Regeneration interval in ticks (1.12.2: every 80 ticks while hurt). */
+    public static final int REGEN_INTERVAL = 80;
+    /** SERVER: the dimension her home is in (homes are not reachable from other dimensions). */
+    private @Nullable ResourceKey<Level> homeDimension;
+
+    private List<GirlOption> companionOptions(Player player) {
+        UUID master = this.getMaster();
+        if (master == null) {
+            return List.of(companion(FOLLOW));
+        }
+        if (!master.equals(player.getUUID())) {
+            return List.of();
+        }
+        List<GirlOption> options = new ArrayList<>();
+        options.add(companion(STOP_FOLLOW));
+        options.add(companion(SET_HOME));
+        if (this.hasReachableHome()) {
+            options.add(companion(GO_HOME));
+        }
+        options.add(companion(EQUIPMENT));
+        return options;
+    }
+
+    private static GirlOption companion(String id) {
+        return new GirlOption(id, List.of(), false);
+    }
+
+    public Optional<BlockPos> getHome() {
+        return this.entityData.get(DATA_HOME);
+    }
+
+    /** SERVER only. */
+    public void setHome(BlockPos home) {
+        this.entityData.set(DATA_HOME, Optional.of(home.immutable()));
+        this.homeDimension = this.level().dimension();
+    }
+
+    /** Whether she has a home in this dimension. The client only knows a home exists. */
+    private boolean hasReachableHome() {
+        return this.getHome().isPresent() && (this.level().isClientSide() || this.level().dimension().equals(this.homeDimension));
+    }
+
+    /** SERVER: run a companion command for a player the request checks have already cleared. */
+    private void runCompanionCommand(ServerPlayer player, String command) {
+        switch (command) {
+            case FOLLOW -> {
+                this.setMaster(player.getUUID());
+                this.speak(this.companionDialogue(FOLLOW), player.getName());
+            }
+            case STOP_FOLLOW -> {
+                this.releaseMaster();
+                this.speak(this.companionDialogue(STOP_FOLLOW));
+            }
+            case SET_HOME -> {
+                this.setHome(this.blockPosition());
+                player.sendOverlayMessage(Component.translatable("message.sexmod.home_set", this.getDisplayName()));
+            }
+            case GO_HOME -> {
+                this.leaveCompanionPose();
+                this.releaseMaster();
+                this.getNavigation().stop();
+                this.getHome().ifPresent(home -> this.faceTowards(Vec3.atBottomCenterOf(home)));
+                this.setCurrentAction(Action.THROW_PEARL);
+                this.speak(this.companionDialogue(GO_HOME));
+            }
+            case EQUIPMENT -> player.openMenu(new SimpleMenuProvider(
+                    (id, inventory, p) -> GirlEquipmentMenu.server(id, inventory, this),
+                    this.getDisplayName()));
+            default -> {
+            }
+        }
+    }
+
+    private void releaseMaster() {
+        this.setMaster(null);
+        this.setTarget(null);
+        if (this.isDowned()) {
+            this.setCurrentAction(Action.NULL); // 1.12.2: a girl without a master is never downed
+        }
+    }
+
+    private void faceTowards(Vec3 spot) {
+        float yaw = (float) (Mth.atan2(spot.z - this.getZ(), spot.x - this.getX()) * (180.0 / Math.PI)) - 90.0F;
+        this.setYRot(yaw);
+        this.setYBodyRot(yaw);
+        this.setYHeadRot(yaw);
+    }
+
+    /** SERVER: get off any mount and drop combat poses, e.g. before a scene or the pearl throw. */
+    private void leaveCompanionPose() {
+        if (this.isPassenger()) {
+            this.stopRiding();
+        }
+        this.noPhysics = false;
+        this.setNoGravity(false);
+        this.setAttackMode(0);
+        if (this.isCompanionFree() && !this.isDowned()) {
+            this.setCurrentAction(Action.NULL);
+        }
+    }
+
+    /**
+     * SERVER: the pearl throw home. {@code throwpearl} fires {@code pearl} twice: at the throw (sound)
+     * and when the pearl lands, where she teleports home.
+     */
+    private void tickPearlThrow(int ticks) {
+        int pearl = SceneTimings.occurrenceAt(this.animationFile(), String.valueOf(this.animationFor(Action.THROW_PEARL)), "pearl", ticks);
+        this.getNavigation().stop();
+        if (pearl == 0) {
+            this.playSound(SoundEvents.ENDER_PEARL_THROW, 0.5F, 0.4F / (this.getRandom().nextFloat() * 0.4F + 0.8F));
+        } else if (pearl == 1) {
+            this.teleportHome();
+        }
+    }
+
+    private void teleportHome() {
+        Optional<BlockPos> home = this.getHome();
+        if (home.isPresent() && this.hasReachableHome() && this.level() instanceof ServerLevel level) {
+            BlockPos pos = home.get();
+            level.getChunk(pos); // load it so she arrives in a loaded chunk and is saved with it
+            this.portalParticles(level);
+            this.teleportTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+            this.portalParticles(level);
+            this.playSound(SoundEvents.PLAYER_TELEPORT, 1.0F, 1.0F);
+        }
+        this.setCurrentAction(Action.NULL);
+    }
+
+    private void portalParticles(ServerLevel level) {
+        level.sendParticles(ParticleTypes.PORTAL, this.getX(), this.getY() + 1.0, this.getZ(), 32, 0.2, 0.6, 0.2, 0.5);
+    }
+
+    /** SERVER: 1.12.2's regeneration, every {@link #REGEN_INTERVAL} ticks while hurt. */
+    private void regenerate(ServerLevel level) {
+        if (this.tickCount % REGEN_INTERVAL != 0 || this.getHealth() >= this.getMaxHealth()) {
+            return;
+        }
+        if (this.getMaster() == null) {
+            this.heal(1.0F);
+            return;
+        }
+        boolean danger = !level.getEntitiesOfClass(Monster.class,
+                this.getBoundingBox().inflate(7.0, 1.0, 7.0)).isEmpty();
+        int amount = danger ? 1 : 4;
+        this.heal(amount);
+        level.sendParticles(ParticleTypes.HEART, this.getX(), this.getY() + 1.0 + this.getRandom().nextDouble(),
+                this.getZ(), amount, 0.5, 0.5, 0.5, 0.0);
+    }
+
+    /** Lethal damage downs a girl with a master instead (1.12.2's {@code DownedGirlEvents}); /kill still kills. */
+    @Override
+    public void die(DamageSource source) {
+        if (!this.level().isClientSide() && this.getMaster() != null && !this.isDowned()
+                && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            this.setHealth(1.0F);
+            if (this.isInScene()) {
+                this.endScene();
+            }
+            this.leaveCompanionPose();
+            this.setTarget(null);
+            this.getNavigation().stop();
+            this.setCurrentAction(Action.DOWNED);
+            return;
+        }
+        super.die(source);
+    }
+
+    /** While downed only damage that bypasses invulnerability (the void, /kill) hurts her. */
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+        if (this.isDowned() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return false;
+        }
+        return super.hurtServer(level, source, damage);
+    }
+
+    /** Back on her feet once fully healed. */
+    @Override
+    public void heal(float amount) {
+        super.heal(amount);
+        if (!this.level().isClientSide() && this.isDowned() && this.getHealth() >= this.getMaxHealth()) {
+            this.setCurrentAction(Action.NULL);
+        }
+    }
 
     /** Synced for the client renderer: 0 idle, 1 melee weapon out, 2 bow out. */
     public static final EntityDataAccessor<Integer> DATA_ATTACK_MODE = SynchedEntityData.defineId(BaseGirlEntity.class, EntityDataSerializers.INT);
@@ -273,7 +507,7 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         if (this.isInScene() && !this.isPartner(player)) {
             return Component.translatable("message.sexmod.busy", this.getDisplayName());
         }
-        if (this.getCurrentAction() != Action.NULL) {
+        if (!this.isCompanionFree() || this.isDowned()) {
             return Component.translatable("message.sexmod.busy", this.getDisplayName());
         }
         if (this.distanceToSqr(player) > INTERACT_RANGE * INTERACT_RANGE) {
@@ -299,12 +533,17 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         if (option == null) {
             return; // not something this girl offers this player: ignore
         }
+        if (COMPANION_COMMANDS.contains(option.id())) {
+            this.runCompanionCommand(player, option.id());
+            return;
+        }
         if (!option.price().isEmpty() && !player.isCreative()) {
             if (!GirlOption.takePrice(player, option.price())) {
                 player.sendOverlayMessage(Component.translatable("message.sexmod.cannot_afford", GirlOption.describe(option.price())));
                 return;
             }
         }
+        this.leaveCompanionPose();
         this.getNavigation().stop();
         this.getLookControl().setLookAt(player);
         this.startOption(player, option);
@@ -326,9 +565,9 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         // Turn to the partner and have them face her, as 1.12.2's GirlPlayerPlacement did.
         double dx = partner.getX() - this.getX();
         double dz = partner.getZ() - this.getZ();
-        this.sceneYaw = (float) (net.minecraft.util.Mth.atan2(dz, dx) * (180.0 / Math.PI)) - 90.0F;
+        this.sceneYaw = (float) (Mth.atan2(dz, dx) * (180.0 / Math.PI)) - 90.0F;
         this.holdSceneYaw(true);
-        partner.teleportTo(partner.level(), partner.getX(), partner.getY(), partner.getZ(), java.util.Set.of(),
+        partner.teleportTo(partner.level(), partner.getX(), partner.getY(), partner.getZ(), Set.of(),
                 this.sceneYaw + 180.0F, 0.0F, true);
         this.setPartner(partner);
         this.setCurrentAction(first);
@@ -365,7 +604,7 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         if (partner instanceof ServerPlayer player && player.distanceToSqr(this.getX(), this.getY(), this.getZ()) > 0.09) {
             player.teleportTo(this.getX(), this.getY(), this.getZ());
         }
-        partner.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        partner.setDeltaMovement(Vec3.ZERO);
     }
 
     // ------------------------------------------------------------------ ticking
@@ -373,8 +612,20 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
     @Override
     public void tick() {
         super.tick();
-        if (this.level().isClientSide()) {
+        if (!(this.level() instanceof ServerLevel level)) {
             return;
+        }
+        if (this.getHome().isEmpty()) {
+            this.setHome(this.blockPosition()); // 1.12.2: home defaults to where she first stood
+        }
+        this.regenerate(level);
+        if (this.isDowned()) {
+            if (this.getMaster() == null) {
+                this.setCurrentAction(Action.NULL);
+            } else {
+                this.getNavigation().stop();
+                this.setDeltaMovement(this.getDeltaMovement().multiply(0.0, 1.0, 0.0));
+            }
         }
 
         if (this.isInScene()) {
@@ -397,7 +648,11 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
             return;
         }
         int ticks = this.actionTicks++;
-        this.onActionTick(action, ticks);
+        if (action == Action.THROW_PEARL) {
+            this.tickPearlThrow(ticks);
+        } else {
+            this.onActionTick(action, ticks);
+        }
         if (this.getCurrentAction() != action) {
             return; // the hook already moved on
         }
@@ -475,6 +730,35 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         }
     }
 
+    /**
+     * The translation key for a companion line ({@code followme}, {@code stopfollowme},
+     * {@code gohome}). Jenny's keys are the defaults; girls with their own lines override this.
+     */
+    protected String companionDialogue(String line) {
+        String girl = this.animationFile().substring(0, this.animationFile().indexOf('/'));
+        return girl + ".dialogue." + switch (line) {
+            case "stopfollowme" -> "bye";
+            case "gohome" -> "bye2";
+            default -> line;
+        };
+    }
+
+    /**
+     * SERVER: {@code <girl> text} in the chat of every player within {@link #CHAT_RANGE}, for lines
+     * that follow a server decision (the client never learns on its own that a command went through).
+     */
+    protected void speak(String key, Object... args) {
+        if (!(this.level() instanceof ServerLevel level)) {
+            return;
+        }
+        Component line = Component.literal("<").append(this.getName()).append("> ").append(Component.translatable(key, args));
+        for (ServerPlayer player : level.players()) {
+            if (player.distanceToSqr(this) <= CHAT_RANGE * CHAT_RANGE) {
+                player.sendSystemMessage(line);
+            }
+        }
+    }
+
     /** {@code <girl> text} for a translation key. */
     protected void say(String key) {
         SceneFx.get().say(this, Component.translatable(key));
@@ -523,20 +807,53 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
 
     @Override
     protected void registerGoals() {
+        if (this.getNavigation() instanceof GroundPathNavigation ground) {
+            ground.setCanOpenDoors(true);
+        }
         this.goalSelector.addGoal(0, new FloatGoal(this));
-        this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.6) {
+        this.goalSelector.addGoal(1, new CompanionGoal(this));
+        this.goalSelector.addGoal(2, new OpenDoorGoal(this, true));
+        this.goalSelector.addGoal(3, new TemptGoal(this, 0.67,
+                stack -> stack.is(Items.EMERALD) || stack.is(Items.DIAMOND)
+                        || stack.is(Items.GOLD_INGOT) || stack.is(Items.ENDER_PEARL), false) {
             @Override
             public boolean canUse() {
-                return BaseGirlEntity.this.getCurrentAction() == Action.NULL && super.canUse();
+                return BaseGirlEntity.this.isIdle() && super.canUse();
             }
 
             @Override
             public boolean canContinueToUse() {
-                return BaseGirlEntity.this.getCurrentAction() == Action.NULL && super.canContinueToUse();
+                return BaseGirlEntity.this.isIdle() && super.canContinueToUse();
             }
         });
-        this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0F));
-        this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
+        this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 0.6) {
+            @Override
+            public boolean canUse() {
+                return BaseGirlEntity.this.isIdle() && BaseGirlEntity.this.getMasterPlayer() == null && super.canUse();
+            }
+
+            @Override
+            public boolean canContinueToUse() {
+                return BaseGirlEntity.this.isIdle() && BaseGirlEntity.this.getMasterPlayer() == null && super.canContinueToUse();
+            }
+        });
+        this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 8.0F) {
+            @Override
+            public boolean canUse() {
+                return !BaseGirlEntity.this.isDowned() && super.canUse();
+            }
+        });
+        this.goalSelector.addGoal(7, new RandomLookAroundGoal(this) {
+            @Override
+            public boolean canUse() {
+                return BaseGirlEntity.this.isIdle() && super.canUse();
+            }
+        });
+    }
+
+    /** No scene and no action at all: free to wander, look around or be tempted. */
+    private boolean isIdle() {
+        return this.getCurrentAction() == Action.NULL && !this.isInScene();
     }
 
     @Override
@@ -577,6 +894,11 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         super.addAdditionalSaveData(output);
         output.putBoolean("Dressed", this.isDressed());
         output.putString("Master", this.entityData.get(DATA_MASTER));
+        this.getHome().ifPresent(home -> output.putLong("Home", home.asLong()));
+        if (this.homeDimension != null) {
+            output.putString("HomeDimension", this.homeDimension.identifier().toString());
+        }
+        output.putBoolean("Downed", this.isDowned());
     }
 
     @Override
@@ -584,6 +906,14 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         super.readAdditionalSaveData(input);
         this.entityData.set(DATA_DRESSED, input.getBooleanOr("Dressed", true));
         this.entityData.set(DATA_MASTER, input.getStringOr("Master", ""));
+        input.getLong("Home").ifPresent(home -> this.entityData.set(DATA_HOME, Optional.of(BlockPos.of(home))));
+        this.homeDimension = input.getString("HomeDimension")
+                .map(Identifier::tryParse)
+                .map(id -> ResourceKey.create(Registries.DIMENSION, id))
+                .orElse(this.getHome().isPresent() ? Level.OVERWORLD : null);
+        if (input.getBooleanOr("Downed", false) && this.getMaster() != null) {
+            this.entityData.set(DATA_ACTION, Action.DOWNED.ordinal()); // the one action that is saved
+        }
         // Scenes are not saved: a girl always loads idle, with no partner.
     }
 
