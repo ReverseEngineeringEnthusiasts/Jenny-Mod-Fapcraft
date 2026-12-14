@@ -19,6 +19,11 @@ already found, and the plan for the remaining work. Update it as you go.
 - **Assets are not copied.** `migrateLegacyAssets` (in `build.gradle`) converts
   `../src/main/resources/assets/sexmod` at build time. Fix asset problems in the conversion step,
   or in the 1.12.2 files themselves, rather than by forking copies into `neoforge/`.
+- **Consent rule.** Sex scenes start only from an option the player picks, with willing adult
+  characters, and the partner can always leave. `CONTENT-EXCLUSIONS.md` lists the 1.12.2
+  content that is excluded or redesigned for this reason (Manglelie, parts of Galath and the
+  goblin queen, the bee and slime proximity triggers, the horny potion on NPCs). Add to it
+  whenever a girl is ported.
 - **Keep the startup banner.** `banner.txt` comes from `../src/main/resources` unchanged and is
   logged by `Fapcraft`. The license (GPLv3 section 7 terms in the root README) forbids removing
   or replacing it.
@@ -101,8 +106,11 @@ already found, and the plan for the remaining work. Update it as you go.
   a girl's files bake.
 - **Unit tests have no bound item components or tags** ("Components not bound yet"). Anything
   that makes an `ItemStack` or checks a tag is a GameTest.
-- **GameTests:** entities spawned outside the small `empty` test structure do not tick. Keep
-  girls at the usual spot (`ModGameTests.jenny`) and use one test per girl.
+- **GameTests:** the runner force-loads only the chunks the one-block `empty` structure touches.
+  A test placed next to a chunk border then had its entities in a chunk that never ticked
+  (`tickCount` 0), so `companion_fights_for_master` failed about one run in four.
+  `ModGameTests.test` now force-loads the chunks within 16 blocks of every test (the runner
+  unforces them after the batch). Keep that wrapper for new tests.
 - **Goals need their attributes:** `TemptGoal` crashes the mob's tick without `TEMPT_RANGE`.
 - **Faithful quirks kept on purpose:**
   - Jenny's eyes only blink while idle.
@@ -177,15 +185,18 @@ animation (not ported: 1.12.2 faked the item use count), the run animation thres
 
 ## After companions
 
-1. The other NPC girls: Ellie, Bia, the slime girl, Bee, Luna, Allie, Manglelie and the cat
-   girl. Each has a `docs/characters/<name>.md` reference (animations, keyframes, dialogue,
+1. The other NPC girls: Ellie, Bia, the slime girl, Bee, Luna (the cat girl) and Allie.
+   Manglelie is not ported (see `CONTENT-EXCLUSIONS.md`). The slime girl and Bee get an
+   opt-in menu instead of their proximity triggers. Each has a `docs/characters/<name>.md` reference (animations, keyframes, dialogue,
    sounds, bone groups, quirks).
    - The pattern is `JennyEntity`: an animation table, options, a `nextAfter` graph, `slowFor`
      and `onKeyframe`.
    - Bia and Luna need the bed search; doggy needs it too. Jenny currently starts doggy in
      place.
    - Fix `relative_to` first for Allie.
-2. Goblin (queen, lair, throw), the Kobold tribes (`docs/systems/tribe-system.md`) and Galath.
+2. Goblin (queen, lair, throw), the Kobold tribes (`docs/systems/tribe-system.md`) and Galath,
+   without the content excluded in `CONTENT-EXCLUSIONS.md`. Its "needs a decision" entries
+   (Galath's taming and tamed scenes, the goblin thief's offer) wait for the owner.
 3. Items, the sex fire block, the horny potion (it skips payment), world generation
    (`docs/systems/worldgen-config.md`; the old `.nbt` structures are in the 1.12.2 assets),
    loot, commands (`docs/systems/commands.md`) and the `sexmod.json` config.

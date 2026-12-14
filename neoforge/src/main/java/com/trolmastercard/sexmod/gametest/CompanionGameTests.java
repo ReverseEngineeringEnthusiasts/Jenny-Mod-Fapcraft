@@ -290,7 +290,9 @@ final class CompanionGameTests {
         husk.setNoAi(true);
         float start = husk.getHealth();
         helper.succeedWhen(() -> {
-            helper.assertTrue(husk.getHealth() < start || !husk.isAlive(), "she attacks a monster near her master");
+            helper.assertTrue(husk.getHealth() < start || !husk.isAlive(), "she attacks a monster near her master"
+                    + " [girl " + helper.relativeVec(jenny.position()) + " ticks " + jenny.tickCount + " action " + jenny.getCurrentAction()
+                    + " husk " + helper.relativeVec(husk.position()) + " ticks " + husk.tickCount + " abs " + jenny.blockPosition() + "]");
             helper.assertTrue(jenny.getAttackCount() > 0, "with a swing animation");
             helper.getLevel().getServer().getPlayerList().remove(master);
         });

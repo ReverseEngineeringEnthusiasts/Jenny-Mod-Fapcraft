@@ -6,6 +6,7 @@ import com.trolmastercard.sexmod.entity.GirlOption;
 import com.trolmastercard.sexmod.entity.JennyEntity;
 import com.trolmastercard.sexmod.entity.SceneInput;
 import com.trolmastercard.sexmod.registry.ModEntities;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.FunctionGameTestInstance;
@@ -15,6 +16,7 @@ import net.minecraft.gametest.framework.TestEnvironmentDefinition;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
@@ -61,9 +63,31 @@ public final class ModGameTests {
     }
 
     static void test(String name, int maxTicks, Consumer<GameTestHelper> body) {
-        FUNCTIONS.register(name, () -> body);
+        FUNCTIONS.register(name, () -> helper -> {
+            forceArena(helper);
+            body.accept(helper);
+        });
         TESTS.add(new Test(name, maxTicks));
     }
+
+    /**
+     * Force-loads the chunks around the test. The runner only force-loads the chunks the
+     * (one-block) structure touches, so a test placed next to a chunk border had entities one
+     * or two blocks away in a chunk that never ticked. The runner unforces all chunks after
+     * each batch.
+     */
+    private static void forceArena(GameTestHelper helper) {
+        ChunkPos min = ChunkPos.containing(helper.absolutePos(new BlockPos(-ARENA, 0, -ARENA)));
+        ChunkPos max = ChunkPos.containing(helper.absolutePos(new BlockPos(ARENA, 0, ARENA)));
+        for (int x = Math.min(min.x(), max.x()); x <= Math.max(min.x(), max.x()); x++) {
+            for (int z = Math.min(min.z(), max.z()); z <= Math.max(min.z(), max.z()); z++) {
+                helper.getLevel().setChunkForced(x, z, true);
+            }
+        }
+    }
+
+    /** Blocks around the test origin, in every direction, whose chunks are kept ticking. */
+    private static final int ARENA = 16;
 
     private static void registerTests(RegisterGameTestsEvent event) {
         Holder<TestEnvironmentDefinition<?>> environment = event.registerEnvironment(

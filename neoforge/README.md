@@ -102,6 +102,10 @@ Not ported yet:
 - The other girls, the kobold tribes, Galath, items, world generation, commands, custom
   models and the guide book.
 
+Left out on purpose: `CONTENT-EXCLUSIONS.md` lists the 1.12.2 content the port does not carry
+over (forced or non-consensual scenes, Manglelie, the horny potion used on NPC girls) and the
+proximity-triggered scenes that are redesigned to start from the menu instead.
+
 Notes for the next ports:
 - 37 of the 40 legacy GeckoLib files bake in GeckoLib 5. The animation files for Allie,
   Goblin and Galath fail on `"relative_to": {"rotation": "entity"}`, which GeckoLib 5
