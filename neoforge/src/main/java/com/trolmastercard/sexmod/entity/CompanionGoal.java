@@ -257,6 +257,8 @@ public class CompanionGoal extends Goal {
 
     private void idle(Player master) {
         this.girl.setAttackMode(0);
+        // This goal holds the LOOK flag, which keeps LookAtPlayerGoal out: face the master here.
+        this.girl.getLookControl().setLookAt(master);
         if (++this.wanderTimer > 200 + this.girl.getRandom().nextInt(100)) {
             this.wanderTimer = 0;
             Vec3 spot = master.position().add(1.0 + this.girl.getRandom().nextFloat() * 3.0, 0.0, 1.0 + this.girl.getRandom().nextFloat() * 3.0);

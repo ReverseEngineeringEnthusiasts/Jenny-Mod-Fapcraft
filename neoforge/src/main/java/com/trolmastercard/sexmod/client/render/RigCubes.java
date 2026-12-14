@@ -72,10 +72,10 @@ final class RigCubes {
     }
 
     /**
-     * Emits the recorded cubes' quads that {@code quads} accepts, with V moved by {@code vOffset}
-     * (in UV units, 0..1 of the texture height).
+     * Emits the recorded cubes' quads that {@code quads} accepts, with U moved by {@code uOffset}
+     * (in UV units, 0..1 of the texture width).
      */
-    static void emit(List<Posed> cubes, VertexConsumer buffer, int light, int overlay, int color, float vOffset, Predicate<GeoQuad> quads) {
+    static void emit(List<Posed> cubes, VertexConsumer buffer, int light, int overlay, int color, float uOffset, Predicate<GeoQuad> quads) {
         Vector4f position = new Vector4f();
         for (Posed posed : cubes) {
             for (GeoQuad quad : posed.cube().quads()) {
@@ -86,7 +86,7 @@ final class RigCubes {
                 RenderUtil.fixInvertedFlatCube(posed.cube(), normal);
                 for (GeoVertex vertex : quad.vertices()) {
                     posed.pose().transform(position.set(vertex.posX(), vertex.posY(), vertex.posZ(), 1F));
-                    buffer.addVertex(position.x(), position.y(), position.z(), color, vertex.texU(), vertex.texV() + vOffset,
+                    buffer.addVertex(position.x(), position.y(), position.z(), color, vertex.texU() + uOffset, vertex.texV(),
                             overlay, light, normal.x(), normal.y(), normal.z());
                 }
             }

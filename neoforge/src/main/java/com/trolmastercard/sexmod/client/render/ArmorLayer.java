@@ -37,13 +37,17 @@ import java.util.function.BiConsumer;
 /**
  * Her armor, drawn on the rig's own {@code armor*} bones as 1.12.2 did: the bones of a worn
  * piece show, the bones it covers ({@link ArmorBones#flesh}) hide, and the material picks a band
- * of her texture: diamond and anything else at the bones' own UVs, gold 72 px lower, iron and
- * chainmail 144 px, leather 288 px, tinted with its dye. Bones of empty slots stay hidden.
+ * of her texture, side by side to the right of the armor UVs: diamond and anything else at the
+ * bones' own UVs, gold 72 px to the right, iron 144 px, chainmail 216 px, leather 288 px, tinted
+ * with its dye. Bones of empty slots stay hidden.
+ * <p>
+ * 1.12.2 drew chainmail with the iron band; the texture has a chainmail band of its own, so it is
+ * used here.
  */
 public class ArmorLayer<T extends GeoAnimatable, R extends GeoRenderState> extends GeoRenderLayer<T, Void, R> {
     private static final DataTicket<WornArmor> WORN = DataTicket.create(Fapcraft.MOD_ID + "_worn_armor", WornArmor.class);
     private static final EquipmentSlot[] ARMOR_SLOTS = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
-    /** 1.12.2's band height: 72 px of the 4096 px tall girl texture. */
+    /** 1.12.2's band width: 72 px of the 4096 px wide girl texture. */
     private static final float BAND = 72F / 4096F;
     private static final Map<BakedGeoModel, List<String>> ALL_ARMOR_BONES = Collections.synchronizedMap(new WeakHashMap<>());
 
@@ -81,8 +85,11 @@ public class ArmorLayer<T extends GeoAnimatable, R extends GeoRenderState> exten
         if (asset == EquipmentAssets.GOLD) {
             return new Look(1, -1);
         }
-        if (asset == EquipmentAssets.IRON || asset == EquipmentAssets.CHAINMAIL) {
+        if (asset == EquipmentAssets.IRON) {
             return new Look(2, -1);
+        }
+        if (asset == EquipmentAssets.CHAINMAIL) {
+            return new Look(3, -1);
         }
         if (asset == EquipmentAssets.LEATHER) {
             return new Look(4, DyedItemColor.getOrDefault(stack, DyedItemColor.LEATHER_COLOR));
@@ -140,9 +147,9 @@ public class ArmorLayer<T extends GeoAnimatable, R extends GeoRenderState> exten
         int light = pass.packedLight();
         int overlay = pass.packedOverlay();
         int color = look.tint == -1 ? pass.renderColor() : ARGB.multiply(pass.renderColor(), ARGB.opaque(look.tint));
-        float vOffset = BAND * look.bands;
+        float uOffset = BAND * look.bands;
         renderTasks.submitCustomGeometry(pass.poseStack(), RenderTypes.entityCutout(this.texture),
-                (pose, buffer) -> RigCubes.emit(cubes, buffer, light, overlay, color, vOffset, quad -> true));
+                (pose, buffer) -> RigCubes.emit(cubes, buffer, light, overlay, color, uOffset, quad -> true));
     }
 
     private static List<String> armorBones(BakedGeoModel model) {
@@ -158,7 +165,7 @@ public class ArmorLayer<T extends GeoAnimatable, R extends GeoRenderState> exten
         return List.copyOf(names);
     }
 
-    /** @param bands texture bands below the bones' own UVs; @param tint RGB dye, or -1 */
+    /** @param bands texture bands right of the bones' own UVs; @param tint RGB dye, or -1 */
     record Look(int bands, int tint) {
     }
 

@@ -98,8 +98,8 @@ public final class DevScenePreview {
             case 41 -> {
                 level.getServer().setDifficulty(net.minecraft.world.Difficulty.NORMAL, true); // test worlds are peaceful: no monsters
                 girl.snapTo(p.getX(), p.getY(), p.getZ() + 2.5, 180, 0);
-                girl.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_HELMET));
-                girl.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLDEN_CHESTPLATE));
+                girl.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLDEN_HELMET));
+                girl.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CHAINMAIL_CHESTPLATE));
                 var legs = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.LEATHER_LEGGINGS);
                 legs.set(net.minecraft.core.component.DataComponents.DYED_COLOR, new net.minecraft.world.item.component.DyedItemColor(0xB02E26));
                 girl.setItemSlot(net.minecraft.world.entity.EquipmentSlot.LEGS, legs);
