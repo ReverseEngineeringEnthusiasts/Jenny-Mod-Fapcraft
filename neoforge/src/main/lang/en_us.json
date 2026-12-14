@@ -11,5 +11,11 @@
   "message.sexmod.scene_controls": "Hold sneak: faster  -  Jump when the meter is full: finish  -  %s: leave",
   "key.sexmod.leave_scene": "Leave scene",
   "key.category.sexmod.main": "Fapcraft",
-  "message.sexmod.home_set": "%s will come back here when sent home."
+  "message.sexmod.home_set": "%s will come back here when sent home.",
+  "item.sexmod.ellie_spawn_egg": "Ellie Spawn Egg",
+  "action.names.facefuck": "Face fuck",
+  "ellie.dialogue.nobed": "no bed in sight...",
+  "ellie.dialogue.hungry": "I'm hungry..",
+  "ellie.dialogue.heh": "heh~",
+  "ellie.dialogue.residing": "Okay, I will be residing here then.."
 }

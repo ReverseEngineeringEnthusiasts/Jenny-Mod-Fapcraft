@@ -28,6 +28,17 @@ public record ArmorBones(Map<EquipmentSlot, List<String>> armor, Map<EquipmentSl
                     EquipmentSlot.CHEST, List.of("boobsFlesh", "upperBodyL", "upperBodyR"),
                     EquipmentSlot.LEGS, List.of("fleshL", "fleshR", "vagina", "curvesL", "curvesR", "kneeL", "kneeR")));
 
+    /**
+     * From 1.12.2's {@code EllieNpcModel}: Jenny's armor bones, plus her headband (hidden under a
+     * helmet) and her hotpants and slip (hidden under leggings). Only her dressed model has them.
+     */
+    public static final ArmorBones ELLIE = new ArmorBones(
+            JENNY.armor,
+            Map.of(
+                    EquipmentSlot.HEAD, List.of("headband"),
+                    EquipmentSlot.CHEST, List.of("boobsFlesh", "upperBodyL", "upperBodyR"),
+                    EquipmentSlot.LEGS, List.of("fleshL", "fleshR", "vagina", "hotpants", "slip", "curvesL", "curvesR", "kneeL", "kneeR")));
+
     public List<String> armor(EquipmentSlot slot) {
         return this.armor.getOrDefault(slot, List.of());
     }

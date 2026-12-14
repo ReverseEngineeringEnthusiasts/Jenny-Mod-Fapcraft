@@ -26,7 +26,7 @@ import java.util.stream.Stream;
  */
 class LegacyGeckoAssetsTest {
     private static final Path ROOT = Path.of(System.getProperty("sexmod.geckolibAssets", "build/generated/legacyAssets/assets/sexmod/geckolib"));
-    private static final List<String> PORTED = List.of("jenny");
+    private static final List<String> PORTED = List.of("jenny", "ellie");
 
     @TestFactory
     Stream<DynamicTest> portedGirlsBake() throws IOException {

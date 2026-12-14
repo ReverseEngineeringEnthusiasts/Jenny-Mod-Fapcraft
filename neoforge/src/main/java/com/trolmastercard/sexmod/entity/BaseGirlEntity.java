@@ -73,6 +73,8 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
     public static final EntityDataAccessor<Integer> DATA_PARTNER = SynchedEntityData.defineId(BaseGirlEntity.class, EntityDataSerializers.INT);
     /** The menu option that started the current scene ("" when idle); 1.12.2's GIRL_HAND_STATES. */
     public static final EntityDataAccessor<String> DATA_SCENE = SynchedEntityData.defineId(BaseGirlEntity.class, EntityDataSerializers.STRING);
+    /** Which variant of a loop plays, for girls with several (e.g. Ellie's carry_slow1..4). */
+    public static final EntityDataAccessor<Integer> DATA_VARIANT = SynchedEntityData.defineId(BaseGirlEntity.class, EntityDataSerializers.INT);
 
     /** Furthest a player may stand from a girl when asking her for something. */
     public static final double INTERACT_RANGE = 6.0;
@@ -90,6 +92,15 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
     private boolean fastRequested;
     /** SERVER: the heading she keeps during a scene, facing the partner as it started. */
     private float sceneYaw;
+    /** SERVER: where she is walking to sit down for a bed scene, or null. */
+    private BedSearch.@Nullable Spot bedSpot;
+    /** SERVER: the action she starts once she reaches {@link #bedSpot}. */
+    private Action bedArrival = Action.NULL;
+    private int bedWalkTicks;
+    /** SERVER: placed at a bed spot with physics off; undone when the scene ends. */
+    private boolean seated;
+    /** She gives up walking to the bed after this many ticks. */
+    public static final int BED_WALK_TIMEOUT = 400;
 
     protected BaseGirlEntity(EntityType<? extends BaseGirlEntity> type, Level level) {
         super(type, level);
@@ -173,6 +184,7 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         builder.define(DATA_MASTER, "");
         builder.define(DATA_PARTNER, -1);
         builder.define(DATA_SCENE, "");
+        builder.define(DATA_VARIANT, 0);
         builder.define(DATA_ATTACK_MODE, 0);
         builder.define(DATA_ATTACK_COUNT, 0);
         builder.define(DATA_HOME, Optional.empty());
@@ -185,6 +197,20 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
     /** SERVER only. */
     protected void setSceneId(String scene) {
         this.entityData.set(DATA_SCENE, scene);
+    }
+
+    public int getVariant() {
+        return this.entityData.get(DATA_VARIANT);
+    }
+
+    /** SERVER only. */
+    protected void setVariant(int variant) {
+        this.entityData.set(DATA_VARIANT, variant);
+    }
+
+    /** SERVER: play the current action again from its first tick (e.g. a new loop variant). */
+    protected void restartActionTimer() {
+        this.actionTicks = 0;
     }
 
     public Action getCurrentAction() {
@@ -298,10 +324,12 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
             case FOLLOW -> {
                 this.setMaster(player.getUUID());
                 this.speak(this.companionDialogue(FOLLOW), player.getName());
+                this.companionSound(FOLLOW);
             }
             case STOP_FOLLOW -> {
                 this.releaseMaster();
                 this.speak(this.companionDialogue(STOP_FOLLOW));
+                this.companionSound(STOP_FOLLOW);
             }
             case SET_HOME -> {
                 this.setHome(this.blockPosition());
@@ -314,6 +342,7 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
                 this.getHome().ifPresent(home -> this.faceTowards(Vec3.atBottomCenterOf(home)));
                 this.setCurrentAction(Action.THROW_PEARL);
                 this.speak(this.companionDialogue(GO_HOME));
+                this.companionSound(GO_HOME);
             }
             case EQUIPMENT -> player.openMenu(new SimpleMenuProvider(
                     (id, inventory, p) -> GirlEquipmentMenu.server(id, inventory, this),
@@ -374,6 +403,7 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
             this.teleportTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
             this.portalParticles(level);
             this.playSound(SoundEvents.PLAYER_TELEPORT, 1.0F, 1.0F);
+            this.onArriveHome();
         }
         this.setCurrentAction(Action.NULL);
     }
@@ -504,7 +534,7 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         if (master != null && !master.equals(player.getUUID())) {
             return Component.translatable("message.sexmod.not_your_girl", this.getDisplayName());
         }
-        if (this.isInScene() && !this.isPartner(player)) {
+        if (this.isInScene()) {
             return Component.translatable("message.sexmod.busy", this.getDisplayName());
         }
         if (!this.isCompanionFree() || this.isDowned()) {
@@ -574,16 +604,99 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         partner.sendOverlayMessage(Component.translatable("message.sexmod.scene_controls", Component.keybind("key.sexmod.leave_scene")));
     }
 
+    /**
+     * SERVER: start a bed scene. She takes {@code partner} as her partner, walks to the nearest
+     * free {@code poses} spot at a bed, sits there with physics off and starts {@code onArrival}.
+     * Returns false, changing nothing, when there is no bed in range.
+     */
+    protected boolean leadToBed(ServerPlayer partner, List<BedSearch.Pose> poses, Action onArrival) {
+        Optional<BedSearch.Spot> spot = BedSearch.nearest(this.level(), this.position(), poses);
+        if (spot.isEmpty()) {
+            return false;
+        }
+        this.bedSpot = spot.get();
+        this.bedArrival = onArrival;
+        this.bedWalkTicks = 0;
+        this.setPartner(partner);
+        this.setCurrentAction(Action.NULL);
+        partner.sendOverlayMessage(Component.translatable("message.sexmod.scene_controls", Component.keybind("key.sexmod.leave_scene")));
+        return true;
+    }
+
+    /**
+     * SERVER: turn the partner's view relative to her heading, e.g. when a bed scene starts with
+     * the partner lying in her rig (1.12.2 set {@code rotationYaw} the same way).
+     */
+    protected void turnPartner(float yawFromHers, float pitch) {
+        if (this.getPartner() instanceof ServerPlayer partner) {
+            partner.teleportTo(partner.level(), partner.getX(), partner.getY(), partner.getZ(), Set.of(),
+                    this.getYRot() + yawFromHers, pitch, true);
+        }
+    }
+
+    /** Whether she is still walking to the bed for a bed scene. */
+    public boolean isWalkingToBed() {
+        return this.bedSpot != null;
+    }
+
+    /** Called when she cannot reach the bed in time; the scene then ends. */
+    protected void onBedUnreachable() {
+    }
+
+    private void tickBedWalk() {
+        BedSearch.Spot spot = this.bedSpot;
+        if (spot == null) {
+            return;
+        }
+        double dx = spot.pos().x - this.getX();
+        double dz = spot.pos().z - this.getZ();
+        if (dx * dx + dz * dz <= 1.0 && Math.abs(spot.pos().y - this.getY()) < 1.5) {
+            this.bedSpot = null;
+            this.getNavigation().stop();
+            this.seated = true;
+            this.noPhysics = true;
+            this.setNoGravity(true);
+            this.setDeltaMovement(Vec3.ZERO);
+            this.setPos(spot.pos());
+            this.sceneYaw = spot.yaw();
+            this.holdSceneYaw(true);
+            this.setCurrentAction(this.bedArrival);
+            return;
+        }
+        if (++this.bedWalkTicks > BED_WALK_TIMEOUT) {
+            this.onBedUnreachable();
+            this.endScene();
+            return;
+        }
+        if (dx * dx + dz * dz <= 4.0) {
+            // The path ends at the block next to the bed; walk the last stretch straight
+            // (1.12.2's tickPathVelocity did the same).
+            this.getNavigation().stop();
+            this.getMoveControl().setWantedPosition(spot.pos().x, spot.pos().y, spot.pos().z, 0.7);
+        } else if (this.bedWalkTicks % 20 == 1 || this.getNavigation().isDone()) {
+            this.getNavigation().moveTo(spot.pos().x, spot.pos().y, spot.pos().z, 0.7);
+        }
+    }
+
     public void endScene() {
         Player partner = this.getPartner();
         boolean placed = this.getCurrentAction().hasPlayer;
+        boolean wasSeated = this.seated;
         this.setPartner(null);
         this.setCurrentAction(Action.NULL);
         this.setSceneId("");
+        this.bedSpot = null;
+        if (this.seated) {
+            this.seated = false;
+            this.noPhysics = false;
+            this.setNoGravity(false);
+        }
         if (placed && partner instanceof ServerPlayer player && player.isAlive()) {
-            // Step the partner out of her: one block in front of her.
+            // Step the partner out of her: one block in front of her, or behind her at a bed,
+            // where the bed is in front.
             double yaw = Math.toRadians(this.getYRot());
-            player.teleportTo(this.getX() - Math.sin(yaw) * 1.2, this.getY(), this.getZ() + Math.cos(yaw) * 1.2);
+            double step = wasSeated ? -0.8 : 1.2;
+            player.teleportTo(this.getX() - Math.sin(yaw) * step, this.getY(), this.getZ() + Math.cos(yaw) * step);
         }
     }
 
@@ -632,6 +745,10 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
             Player partner = this.getPartner();
             if (partner == null || !partner.isAlive() || this.distanceToSqr(partner) > SCENE_LEASH * SCENE_LEASH) {
                 this.endScene();
+                return;
+            }
+            if (this.bedSpot != null) {
+                this.tickBedWalk();
                 return;
             }
             this.getNavigation().stop();
@@ -741,6 +858,22 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
             case "gohome" -> "bye2";
             default -> line;
         };
+    }
+
+    /** SERVER: a sound to go with a companion line (1.12.2 played some per girl). */
+    protected void companionSound(String line) {
+    }
+
+    /** SERVER: after the pearl lands her at home. */
+    protected void onArriveHome() {
+    }
+
+    /** SERVER: play {@code group[index]} at her position for everyone nearby. */
+    protected void serverSound(String group, int index, float volume) {
+        SoundEvent sound = ModSounds.get(group, index);
+        if (sound != null && !this.level().isClientSide()) {
+            this.level().playSound(null, this.getX(), this.getY(), this.getZ(), sound, SoundSource.NEUTRAL, volume, 1.0F);
+        }
     }
 
     /**

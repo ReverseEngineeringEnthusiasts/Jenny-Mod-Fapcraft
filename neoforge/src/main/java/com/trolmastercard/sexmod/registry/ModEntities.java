@@ -2,6 +2,7 @@ package com.trolmastercard.sexmod.registry;
 
 import com.trolmastercard.sexmod.Fapcraft;
 import com.trolmastercard.sexmod.entity.BaseGirlEntity;
+import com.trolmastercard.sexmod.entity.EllieEntity;
 import com.trolmastercard.sexmod.entity.JennyEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -16,11 +17,16 @@ public final class ModEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<JennyEntity>> JENNY = ENTITIES.registerEntityType(
             "jenny", JennyEntity::new, MobCategory.CREATURE,
             builder -> builder.sized(0.49F, 1.95F).eyeHeight(1.64F).clientTrackingRange(10));
+    // 1.12.2: the shared girl size; Ellie's eye height is 1.9 (1.53 crouched, not ported).
+    public static final DeferredHolder<EntityType<?>, EntityType<EllieEntity>> ELLIE = ENTITIES.registerEntityType(
+            "ellie", EllieEntity::new, MobCategory.CREATURE,
+            builder -> builder.sized(0.49F, 1.95F).eyeHeight(1.9F).clientTrackingRange(10));
 
     private ModEntities() {
     }
 
     static void registerAttributes(EntityAttributeCreationEvent event) {
         event.put(JENNY.get(), BaseGirlEntity.createAttributes().build());
+        event.put(ELLIE.get(), BaseGirlEntity.createAttributes().build());
     }
 }

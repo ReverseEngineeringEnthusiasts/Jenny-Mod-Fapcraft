@@ -1,12 +1,20 @@
 package com.trolmastercard.sexmod.dev;
 
 import com.trolmastercard.sexmod.Fapcraft;
-import com.trolmastercard.sexmod.entity.JennyEntity;
+import com.trolmastercard.sexmod.entity.Action;
+import com.trolmastercard.sexmod.entity.BaseGirlEntity;
 import com.trolmastercard.sexmod.registry.ModEntities;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.GameType;
@@ -21,13 +29,18 @@ import org.jspecify.annotations.Nullable;
 /**
  * Dev-only scene preview (not part of the released jar). Run the client with
  * {@code -Psexmod.devScene=<option id>} (e.g. {@code blowjob}): on joining a world the player
- * becomes creative, Jenny spawns in front of them and the option starts. The client switches
+ * becomes creative, Jenny (or {@code -Psexmod.devGirl=ellie}) spawns in front of them and the
+ * option starts. For bed options a bed is placed four blocks ahead, and once she sits waiting
+ * the player is moved next to her, which starts the scene. The client switches
  * camera modes and saves screenshots ({@code screenshots/scene-<tick>.png}) along the way, then
  * closes the game. Meant for checking rendering under a virtual display.
  */
 @EventBusSubscriber(modid = Fapcraft.MOD_ID)
 public final class DevScenePreview {
     private static final @Nullable String OPTION = System.getProperty("sexmod.devScene");
+    private static final String GIRL = System.getProperty("sexmod.devGirl", "jenny");
+    private static final boolean BED = "cowgirl".equals(OPTION) || "missionary".equals(OPTION);
+    private static volatile boolean joined;
     private static final int[] SHOTS = {100, 200, 400, 700, 1000, 1300, 1500, 1700, 1900};
     /** {@code -Psexmod.devScene=companion}: armor, weapons, combat, the equipment screen, downed. */
     private static final boolean COMPANION = "companion".equals(OPTION);
@@ -38,7 +51,7 @@ public final class DevScenePreview {
     private static int lastGirlTick = -1;
 
     private static @Nullable ServerPlayer player;
-    private static @Nullable JennyEntity jenny;
+    private static @Nullable BaseGirlEntity jenny;
     private static int serverTicks;
     private static int clientTicks;
     private static int waitTicks;
@@ -68,7 +81,14 @@ public final class DevScenePreview {
             p.setYRot(0);
             p.setXRot(10);
             Vec3 front = p.position().add(0, 0, 1.2);
-            JennyEntity girl = ModEntities.JENNY.get().create(p.level(), EntitySpawnReason.COMMAND);
+            EntityType<? extends BaseGirlEntity> type = "ellie".equals(GIRL) ? ModEntities.ELLIE.get() : ModEntities.JENNY.get();
+            if (BED) {
+                BlockPos foot = p.blockPosition().south(4);
+                BlockState bed = Blocks.RED_BED.defaultBlockState().setValue(BedBlock.FACING, Direction.SOUTH);
+                p.level().setBlockAndUpdate(foot, bed.setValue(BedBlock.PART, BedPart.FOOT));
+                p.level().setBlockAndUpdate(foot.south(), bed.setValue(BedBlock.PART, BedPart.HEAD));
+            }
+            BaseGirlEntity girl = type.create(p.level(), EntitySpawnReason.COMMAND);
             if (girl != null) {
                 girl.snapTo(front.x, front.y, front.z, 180, 0);
                 p.level().addFreshEntity(girl);
@@ -84,12 +104,17 @@ public final class DevScenePreview {
             }
         } else if (serverTicks == 60 && jenny != null) {
             jenny.handleActionRequest(p, OPTION);
+        } else if (BED && !joined && jenny != null && jenny.getCurrentAction() == Action.SITDOWNIDLE) {
+            joined = true; // step up behind her: the bed scene starts
+            double yaw = Math.toRadians(jenny.getYRot());
+            p.teleportTo(jenny.getX() + Math.sin(yaw) * 0.8, jenny.getY(), jenny.getZ() - Math.cos(yaw) * 0.8);
+            com.mojang.logging.LogUtils.getLogger().info("[devScene] partner joins at server tick {}", serverTicks);
         }
     }
 
     /** Server side of the companion preview, keyed to {@link #stepTicks}. */
     private static void companionStep(ServerPlayer p) {
-        JennyEntity girl = jenny;
+        BaseGirlEntity girl = jenny;
         if (girl == null) {
             return;
         }
@@ -160,6 +185,12 @@ public final class DevScenePreview {
             companionClient(minecraft);
             return;
         }
+        BaseGirlEntity seen = minecraft.level.getEntitiesOfClass(BaseGirlEntity.class, minecraft.player.getBoundingBox().inflate(16)).stream().findFirst().orElse(null);
+        if (seen != null && !joined && !seen.getCurrentAction().hasPlayer && minecraft.screen == null) {
+            // Watch her until the scene turns the partner. Aiming any later races the server's turn:
+            // the client would send its own rotation back and undo it.
+            minecraft.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, seen.position().add(0, 0.9, 0));
+        }
         if (clientTicks == 1100) {
             minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
         } else if (clientTicks == 1600) {
@@ -168,9 +199,10 @@ public final class DevScenePreview {
         for (int shot : SHOTS) {
             if (clientTicks == shot) {
                 for (var girl : minecraft.level.getEntitiesOfClass(com.trolmastercard.sexmod.entity.BaseGirlEntity.class, minecraft.player.getBoundingBox().inflate(8))) {
-                    com.mojang.logging.LogUtils.getLogger().info("[devScene] tick {} action {} girl {} yaw {} player {} eye {} yaw {} pov {} camera {}",
+                    com.mojang.logging.LogUtils.getLogger().info("[devScene] tick {} action {} girl {} yaw {} player {} eye {} yaw {}/{} (server {}/{}) pov {} camera {}",
                             shot, girl.getCurrentAction(), girl.position(), girl.getYRot(), minecraft.player.position(),
-                            minecraft.player.getEyePosition(), minecraft.player.getYRot(),
+                            minecraft.player.getEyePosition(), minecraft.player.getYRot(), minecraft.player.getXRot(),
+                            player == null ? "-" : player.getYRot(), player == null ? "-" : player.getXRot(),
                             com.trolmastercard.sexmod.client.scene.ScenePov.current(), minecraft.gameRenderer.getMainCamera().position());
                 }
                 Screenshot.grab(minecraft.gameDirectory, "scene-" + shot + ".png", minecraft.getMainRenderTarget(), 1, message -> {
@@ -186,7 +218,7 @@ public final class DevScenePreview {
     private static int lastShotTick;
 
     private static void companionClient(Minecraft minecraft) {
-        JennyEntity girl = minecraft.level.getEntitiesOfClass(JennyEntity.class, minecraft.player.getBoundingBox().inflate(16)).stream().findFirst().orElse(null);
+        BaseGirlEntity girl = minecraft.level.getEntitiesOfClass(BaseGirlEntity.class, minecraft.player.getBoundingBox().inflate(16)).stream().findFirst().orElse(null);
         if (girl != null && minecraft.screen == null) {
             // Look at her from where the player stands; the server's rotation is not synced to the camera.
             minecraft.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, girl.position().add(0, 0.9, 0));

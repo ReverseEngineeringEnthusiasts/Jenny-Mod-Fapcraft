@@ -19,6 +19,11 @@ already found, and the plan for the remaining work. Update it as you go.
 - **Assets are not copied.** `migrateLegacyAssets` (in `build.gradle`) converts
   `../src/main/resources/assets/sexmod` at build time. Fix asset problems in the conversion step,
   or in the 1.12.2 files themselves, rather than by forking copies into `neoforge/`.
+- **Consent rule.** Sex scenes start only from an option the player picks, with willing adult
+  characters, and the partner can always leave. `CONTENT-EXCLUSIONS.md` lists the 1.12.2
+  content that is excluded or redesigned for this reason (Manglelie, parts of Galath and the
+  goblin queen, the bee and slime proximity triggers, the horny potion on NPCs). Add to it
+  whenever a girl is ported.
 - **Keep the startup banner.** `banner.txt` comes from `../src/main/resources` unchanged and is
   logged by `Fapcraft`. The license (GPLv3 section 7 terms in the root README) forbids removing
   or replacing it.
@@ -54,6 +59,10 @@ already found, and the plan for the remaining work. Update it as you go.
   invulnerable husk next to her and then 12 blocks away, opens the equipment menu, downs her and
   saves `run/screenshots/companion-<step>.png`. Its steps count her own ticks, not server ticks.
 
+  `-Psexmod.devGirl=ellie` spawns Ellie instead of Jenny. With a bed option (`cowgirl`,
+  `missionary`) the hook places a bed four blocks ahead, and once she sits waiting it moves the
+  player next to her, which starts the scene.
+
   Preview traps:
   - A fresh `run/options.txt` shows the accessibility onboarding screen, which blocks
     `--quickPlaySingleplayer`. Set `onboardAccessibility:false`. The hook logs the blocking
@@ -61,7 +70,10 @@ already found, and the plan for the remaining work. Update it as you go.
   - Chunks around the player can take hundreds of ticks to generate under software GL. Until
     then entities do not tick, do not move and do not sync equipment.
   - The GameTest world is on peaceful, so monsters vanish. The companion preview sets normal.
-  - The server's player rotation does not reach the camera. Aim it on the client (`lookAt`).
+  - `setYRot` on the server player never reaches the client. Turn players with `teleportTo`
+    and a rotation, as `beginScene` and `turnPartner` do. A preview hook that aims the client
+    (`lookAt`) must stop before the server turns the partner, or the client sends its own
+    rotation back and undoes the turn.
 
 ## Traps already found
 
@@ -101,8 +113,17 @@ already found, and the plan for the remaining work. Update it as you go.
   a girl's files bake.
 - **Unit tests have no bound item components or tags** ("Components not bound yet"). Anything
   that makes an `ItemStack` or checks a tag is a GameTest.
-- **GameTests:** entities spawned outside the small `empty` test structure do not tick. Keep
-  girls at the usual spot (`ModGameTests.jenny`) and use one test per girl.
+- **GameTests, the world:** apart from the block under the test origin, the area around a
+  test is air down to the ground several blocks below, and ground navigation drops a target to
+  the first solid block below it. Tests that walk build their own floor (`EllieGameTests.bed`)
+  and remove it again. Tests that place blocks others react to (beds reach 22 blocks) run in a
+  batch of their own: `ModGameTests.test(name, ticks, batch, body)`. Batches are test
+  environments and run one after another.
+- **GameTests:** the runner force-loads only the chunks the one-block `empty` structure touches.
+  A test placed next to a chunk border then had its entities in a chunk that never ticked
+  (`tickCount` 0), so `companion_fights_for_master` failed about one run in four.
+  `ModGameTests.test` now force-loads the chunks within 16 blocks of every test (the runner
+  unforces them after the batch). Keep that wrapper for new tests.
 - **Goals need their attributes:** `TemptGoal` crashes the mob's tick without `TEMPT_RANGE`.
 - **Faithful quirks kept on purpose:**
   - Jenny's eyes only blink while idle.
@@ -177,15 +198,29 @@ animation (not ported: 1.12.2 faked the item use count), the run animation thres
 
 ## After companions
 
-1. The other NPC girls: Ellie, Bia, the slime girl, Bee, Luna, Allie, Manglelie and the cat
-   girl. Each has a `docs/characters/<name>.md` reference (animations, keyframes, dialogue,
+1. The other NPC girls: Bia, the slime girl, Bee, Luna (the cat girl) and Allie. Ellie is done
+   (`EllieEntity`, `EllieGameTests`).
+   Manglelie is not ported (see `CONTENT-EXCLUSIONS.md`). The slime girl and Bee get an
+   opt-in menu instead of their proximity triggers. Each has a `docs/characters/<name>.md` reference (animations, keyframes, dialogue,
    sounds, bone groups, quirks).
    - The pattern is `JennyEntity`: an animation table, options, a `nextAfter` graph, `slowFor`
      and `onKeyframe`.
-   - Bia and Luna need the bed search; doggy needs it too. Jenny currently starts doggy in
-     place.
+   - Bed scenes: `leadToBed(partner, poses, firstAction)` in `BaseGirlEntity` finds the nearest
+     free sit pose with `BedSearch`, walks her there (path, then straight for the last two
+     blocks, because the path ends next to the bed), seats her with physics off and starts the
+     action. Physics come back when the scene ends. Each girl brings her own table of
+     `BedSearch.Pose`: Ellie uses `BED_END` from 1.12.2's `getRandomSitPose`. Bia, Luna and
+     Jenny's doggy (which still starts in place) need tables from their own 1.12.2 bed code.
+   - Turn the partner with `turnPartner(yaw, pitch)` when a scene starts, where 1.12.2 set
+     `rotationYaw`. The first-person camera uses the partner's own rotation.
+   - A loop with variants (Ellie's `carry_slow1..4`) uses `DATA_VARIANT`, re-rolled on the
+     server at the variant's keyframe with `restartActionTimer()`.
+   - Requests are refused during a scene, the partner's included. The partner leaves with the
+     scene key.
    - Fix `relative_to` first for Allie.
-2. Goblin (queen, lair, throw), the Kobold tribes (`docs/systems/tribe-system.md`) and Galath.
+2. Goblin (queen, lair, throw), the Kobold tribes (`docs/systems/tribe-system.md`) and Galath,
+   without the content excluded in `CONTENT-EXCLUSIONS.md`. Its "needs a decision" entries
+   (Galath's taming and tamed scenes, the goblin thief's offer) wait for the owner.
 3. Items, the sex fire block, the horny potion (it skips payment), world generation
    (`docs/systems/worldgen-config.md`; the old `.nbt` structures are in the 1.12.2 assets),
    loot, commands (`docs/systems/commands.md`) and the `sexmod.json` config.

@@ -44,6 +44,10 @@ neoForge {
             if (project.hasProperty('sexmod.devScene')) {
                 systemProperty 'sexmod.devScene', project.property('sexmod.devScene').toString()
             }
+            // -Psexmod.devGirl=<entity id> picks the girl (default jenny).
+            if (project.hasProperty('sexmod.devGirl')) {
+                systemProperty 'sexmod.devGirl', project.property('sexmod.devGirl').toString()
+            }
             if (project.hasProperty('sexmod.devWorld')) {
                 programArguments.addAll('--quickPlaySingleplayer', project.property('sexmod.devWorld').toString())
             }
