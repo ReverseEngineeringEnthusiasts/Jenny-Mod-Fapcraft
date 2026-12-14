@@ -178,6 +178,8 @@ neoForge.ideSyncTask migrateLegacyAssets
 tasks.named('processResources', ProcessResources) {
     // Hand-written files in src/main/resources override generated ones of the same path.
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    // The startup banner is shared with the 1.12.2 mod and must ship unchanged (LICENSE, GPLv3 section 7).
+    from(rootProject.file('../src/main/resources')) { include 'banner.txt' }
 }
 
 tasks.withType(JavaCompile).configureEach {
