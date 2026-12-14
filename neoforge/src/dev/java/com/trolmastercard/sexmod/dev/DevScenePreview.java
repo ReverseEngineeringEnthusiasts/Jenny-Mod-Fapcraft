@@ -28,10 +28,11 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Dev-only scene preview (not part of the released jar). Run the client with
- * {@code -Psexmod.devScene=<option id>} (e.g. {@code blowjob}): on joining a world the player
- * becomes creative, Jenny (or {@code -Psexmod.devGirl=ellie}) spawns in front of them and the
- * option starts. For bed options a bed is placed four blocks ahead, and once she sits waiting
- * the player is moved next to her, which starts the scene. The client switches
+ * {@code -Psexmod.devScene=<option id>} (e.g. {@code blowjob}, or {@code talk>anal} for a menu
+ * step): on joining a world the player becomes creative, Jenny (or
+ * {@code -Psexmod.devGirl=<entity id>}; Allie is summoned as by her lamp) spawns in front of them
+ * and the options are picked as she offers them. A bed is placed four blocks ahead, and once she
+ * sits waiting the player is moved next to her, which starts the scene. The client switches
  * camera modes and saves screenshots ({@code screenshots/scene-<tick>.png}) along the way, then
  * closes the game. Meant for checking rendering under a virtual display.
  */
@@ -39,9 +40,18 @@ import org.jspecify.annotations.Nullable;
 public final class DevScenePreview {
     private static final @Nullable String OPTION = System.getProperty("sexmod.devScene");
     private static final String GIRL = System.getProperty("sexmod.devGirl", "jenny");
-    private static final boolean BED = "cowgirl".equals(OPTION) || "missionary".equals(OPTION);
+    /** Menu steps, e.g. {@code talk>anal} for Bia: each is picked once she offers it. */
+    private static final String[] STEPS = OPTION == null ? new String[0] : OPTION.split(">");
+    private static int step;
+    /** Waiting actions of the bed scenes: the player steps up behind her to join. */
+    private static final java.util.Set<Action> JOIN_WAITS = java.util.EnumSet.of(
+            Action.SITDOWNIDLE, Action.WAIT_CAT, Action.ANAL_WAIT, Action.WAITDOGGY);
     private static volatile boolean joined;
-    private static final int[] SHOTS = {100, 200, 400, 700, 1000, 1300, 1500, 1700, 1900};
+    private static final int[] SHOTS = ints("sexmod.devShots", "100,200,400,700,1000,1300,1500,1700,1900");
+    private static final int THIRD_PERSON = Integer.getInteger("sexmod.devThird", 1100);
+    private static final int FRONT_VIEW = Integer.getInteger("sexmod.devFront", 1600);
+    /** {@code -Psexmod.devFaster=<server tick>}: hold sneak (FASTER) for 160 ticks from then. */
+    private static final int FASTER_AT = Integer.getInteger("sexmod.devFaster", -1);
     /** {@code -Psexmod.devScene=companion}: armor, weapons, combat, the equipment screen, downed. */
     private static final boolean COMPANION = "companion".equals(OPTION);
     private static final int[] COMPANION_SHOTS = {120, 200, 230, 260, 290, 330, 360, 400, 440, 520, 600, 640, 700};
@@ -57,6 +67,14 @@ public final class DevScenePreview {
     private static int waitTicks;
 
     private DevScenePreview() {
+    }
+
+    private static int[] ints(String key, String fallback) {
+        return java.util.Arrays.stream(System.getProperty(key, fallback).split(",")).mapToInt(t -> Integer.parseInt(t.trim())).toArray();
+    }
+
+    private static int lastShot() {
+        return java.util.Arrays.stream(SHOTS).max().orElse(1900);
     }
 
     @SubscribeEvent
@@ -81,18 +99,29 @@ public final class DevScenePreview {
             p.setYRot(0);
             p.setXRot(10);
             Vec3 front = p.position().add(0, 0, 1.2);
-            EntityType<? extends BaseGirlEntity> type = "ellie".equals(GIRL) ? ModEntities.ELLIE.get() : ModEntities.JENNY.get();
-            if (BED) {
+            if (!COMPANION) {
+                // a bed four blocks ahead, for the girls whose scenes need one
                 BlockPos foot = p.blockPosition().south(4);
                 BlockState bed = Blocks.RED_BED.defaultBlockState().setValue(BedBlock.FACING, Direction.SOUTH);
                 p.level().setBlockAndUpdate(foot, bed.setValue(BedBlock.PART, BedPart.FOOT));
                 p.level().setBlockAndUpdate(foot.south(), bed.setValue(BedBlock.PART, BedPart.HEAD));
             }
-            BaseGirlEntity girl = type.create(p.level(), EntitySpawnReason.COMMAND);
-            if (girl != null) {
-                girl.snapTo(front.x, front.y, front.z, 180, 0);
-                p.level().addFreshEntity(girl);
-                jenny = girl;
+            if ("allie".equals(GIRL)) {
+                // the lamp's second wish: the short summon, then her menu
+                p.teleportTo(p.level(), p.getX(), p.getY(), p.getZ(), java.util.Set.of(), 0, 10, true);
+                p.setYHeadRot(0);
+                jenny = com.trolmastercard.sexmod.entity.AllieEntity.summon(p, 2);
+                step = 0;
+            } else {
+                EntityType<?> type = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(
+                        net.minecraft.resources.Identifier.fromNamespaceAndPath(Fapcraft.MOD_ID, GIRL));
+                if (type.create(p.level(), EntitySpawnReason.COMMAND) instanceof BaseGirlEntity girl) {
+                    girl.snapTo(front.x, front.y, front.z, 180, 0);
+                    p.level().addFreshEntity(girl);
+                    jenny = girl;
+                } else {
+                    com.mojang.logging.LogUtils.getLogger().error("[devScene] no girl called {}", GIRL);
+                }
             }
         } else if (COMPANION) {
             // Count only ticks she actually ticks: entities wait for their chunk, which can take
@@ -102,13 +131,34 @@ public final class DevScenePreview {
                 stepTicks++;
                 companionStep(p);
             }
-        } else if (serverTicks == 60 && jenny != null) {
-            jenny.handleActionRequest(p, OPTION);
-        } else if (BED && !joined && jenny != null && jenny.getCurrentAction() == Action.SITDOWNIDLE) {
-            joined = true; // step up behind her: the bed scene starts
-            double yaw = Math.toRadians(jenny.getYRot());
-            p.teleportTo(jenny.getX() + Math.sin(yaw) * 0.8, jenny.getY(), jenny.getZ() - Math.cos(yaw) * 0.8);
-            com.mojang.logging.LogUtils.getLogger().info("[devScene] partner joins at server tick {}", serverTicks);
+        } else if (jenny != null) {
+            BaseGirlEntity girl = jenny;
+            if (serverTicks >= 60 && step < STEPS.length && serverTicks % 10 == 0 && girl.refusalFor(p) == null
+                    && girl.options(p).stream().anyMatch(o -> o.id().equals(STEPS[step]))) {
+                com.mojang.logging.LogUtils.getLogger().info("[devScene] picks {} at server tick {}", STEPS[step], serverTicks);
+                girl.handleActionRequest(p, STEPS[step++]);
+            }
+            if (!joined && JOIN_WAITS.contains(girl.getCurrentAction())) {
+                joined = true; // step up behind her: the bed scene starts
+                double yaw = Math.toRadians(girl.getYRot());
+                p.teleportTo(girl.getX() + Math.sin(yaw) * 0.8, girl.getY(), girl.getZ() - Math.cos(yaw) * 0.8);
+                com.mojang.logging.LogUtils.getLogger().info("[devScene] partner joins at server tick {}", serverTicks);
+            }
+            if ("tame".equals(OPTION) && serverTicks == 60 && girl instanceof com.trolmastercard.sexmod.entity.BeeGirlEntity bee) {
+                bee.setTamed(true); // -Psexmod.devScene=tame: a tame bee shows her chest while idle
+            }
+            if ("fly".equals(OPTION) && serverTicks >= 60 && serverTicks % 200 == 60) {
+                // -Psexmod.devScene=fly: send her to a spot up in the air and back, to see her flight
+                boolean out = serverTicks % 400 == 60;
+                girl.getNavigation().moveTo(0.5, p.getY() + (out ? 5 : 1), out ? 8.5 : 2.5, 1.0);
+            }
+            if (FASTER_AT >= 0 && serverTicks >= FASTER_AT && serverTicks < FASTER_AT + 160 && serverTicks % 8 == 0) {
+                girl.handleSceneInput(p, com.trolmastercard.sexmod.entity.SceneInput.FASTER);
+            }
+            if (serverTicks % 100 == 0) {
+                com.mojang.logging.LogUtils.getLogger().info("[devScene] server tick {} action {} scene {} girl {} yaw {} partner {} yaw {}/{}",
+                        serverTicks, girl.getCurrentAction(), girl.isInScene(), girl.position(), girl.getYRot(), p.position(), p.getYRot(), p.getXRot());
+            }
         }
     }
 
@@ -185,15 +235,18 @@ public final class DevScenePreview {
             companionClient(minecraft);
             return;
         }
+        if (step >= STEPS.length && minecraft.screen != null) {
+            minecraft.setScreen(null); // the server picked every step: a menu left open would hide the scene
+        }
         BaseGirlEntity seen = minecraft.level.getEntitiesOfClass(BaseGirlEntity.class, minecraft.player.getBoundingBox().inflate(16)).stream().findFirst().orElse(null);
-        if (seen != null && !joined && !seen.getCurrentAction().hasPlayer && minecraft.screen == null) {
+        if (seen != null && !joined && step < STEPS.length && !seen.getCurrentAction().hasPlayer && minecraft.screen == null) {
             // Watch her until the scene turns the partner. Aiming any later races the server's turn:
             // the client would send its own rotation back and undo it.
             minecraft.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, seen.position().add(0, 0.9, 0));
         }
-        if (clientTicks == 1100) {
+        if (clientTicks == THIRD_PERSON) {
             minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
-        } else if (clientTicks == 1600) {
+        } else if (clientTicks == FRONT_VIEW) {
             minecraft.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
         }
         for (int shot : SHOTS) {
@@ -209,7 +262,7 @@ public final class DevScenePreview {
                 });
             }
         }
-        if (clientTicks == 2000) {
+        if (clientTicks == lastShot() + 100) {
             minecraft.stop();
         }
     }

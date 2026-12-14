@@ -708,6 +708,11 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         this.setPos(this.getX() - Math.sin(yaw) * blocks, this.getY(), this.getZ() + Math.cos(yaw) * blocks);
     }
 
+    /** CLIENT: the size she is drawn at (Allie shrinks as she leaves). */
+    public float renderScale(float partialTick) {
+        return 1.0F;
+    }
+
     /** Whether she is still walking to the bed for a bed scene. */
     public boolean isWalkingToBed() {
         return this.bedSpot != null;

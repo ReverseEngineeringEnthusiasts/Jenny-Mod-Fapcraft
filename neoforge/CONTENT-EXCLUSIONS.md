@@ -45,11 +45,12 @@ Content that fails (2) or (3) is **excluded**. Where it is unclear, it is marked
 | Bee | Wild bee chases the nearest player, locks them and starts a scene | Redesigned: opt-in |
 | Slime girl | Scene starts when a player comes within 1 block; player locked; self-started doggy waits for a locked player | Redesigned: opt-in |
 | Ellie, slime girl, Bee | Horny potion used on an NPC girl makes her start sex (dosing) | Excluded (the player transformation is a separate system) |
-| Kobold | Nothing excluded found; check size and proportions before porting | Check before porting |
+| Kobold | Mating press rewards an egg that hatches, 10 minutes later, into a new kobold with the full scene menu | Needs a decision (no kobold scenes ported until then) |
+| Kobold | Size and proportions | Check before porting |
 
 Reviewed and portable as menu-driven scenes: Jenny (done), Ellie's carry, cowgirl, missionary
-and strip flows, Bia, Luna (the cat girl), Allie, and the kobold payment, blowjob, anal and
-mating-press scenes.
+and strip flows, Bia, Luna (the cat girl, done), Allie (done). The kobold scenes wait for the
+decision below.
 
 ## Manglelie: excluded
 
@@ -263,12 +264,39 @@ and `ellie.dialogue.followmedarling` are spoken as she sets off for the bed.
 (`common/potion/HornyPotion.java`, `UpdatePlayerModelPacket`, the player-girl forms). That is a
 separate system and is not a consent issue. PORTING.md lists it with items and player forms.
 
-## Kobold: check before porting
+## Kobold: needs a decision
 
-No excluded content was found in `docs/characters/kobold.md` or `docs/systems/tribe-system.md`:
-the payment, blowjob, anal and mating-press scenes start from a menu. The NPC's size comes from
-a gene (`SIZE_SCALAR`, `getScaleFactor() = 0.2 - (0.25 - SIZE_SCALAR)`). Check in the preview
-that kobolds read as adults (rule 3) before porting their scenes.
+The payment, blowjob, anal and mating-press scenes start from a menu (rule 1). Two things stop
+them from being ported as they are:
+
+**The egg loop (rule 3, by story).** After `MATING_PRESS_CUM` the player is given a
+`KoboldEggItem` (`handleActionCooldown`, 132 ticks; the `renderEgg` cue shows the egg in the
+rig). Placed, it becomes a `KoboldEggEntity` that hatches after `HATCH_TIME` = 12000 ticks
+(10 minutes): `spawnHatchExplosion` creates a new `KoboldEntity` with `createKobold`, joins it to
+the tribe, gives it the player as master and announces "<name> has become a new tribe member!"
+(`hatchEgg`). Nothing distinguishes it from the other kobolds: it has the full menu, sexual
+scenes included, from the moment it hatches. So the scenes are offered to the player's own
+offspring, minutes after it hatched. Under rule 3 (framed as a child by story, not only by
+size) this is not ported as it is.
+
+**Size (rule 3, by appearance).** The NPC's size comes from a gene (`SIZE_SCALAR` 0..0.25, render
+scale `1.4 - (0.25 - SIZE_SCALAR)`, model scale `1 - shrink`); smaller kobolds also get a higher
+voice pitch (`playSoundAtVolume`). This still has to be checked in the preview.
+
+**Options for the owner** (not decided; nothing is ported until one is chosen):
+- Port the scenes without the egg reward, so hatched kobolds do not exist, and keep tribes
+  coming only from the tribe egg item and world generation. Still needs the size check.
+- Keep the eggs, but only as non-sexual tribe members, or drop them.
+- Leave the kobold scenes out.
+
+The tribe systems themselves (tribe egg, leader, mining and building tasks, combat, beds and
+chests, the Dragon Staff) are not sexual and can be ported once it is clear what the kobolds are
+for.
+
+**Where:** `common/entity/kobold/KoboldEntity.java` (`handleActionCooldown`, mating press
+actions `MATING_PRESS_START/SOFT/HARD/CUM`, cue `renderEgg`, `isRenderEgg`),
+`KoboldEggEntity.java` (`HATCH_TIME`, `spawnHatchExplosion`, `hatchEgg`), `KoboldEggItem`,
+`KoboldManager.addTribeMember`; docs `docs/characters/kobold.md`, `docs/systems/tribe-system.md`.
 
 ## Assets still shipped
 

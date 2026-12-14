@@ -58,6 +58,16 @@ public record ArmorBones(Map<EquipmentSlot, List<String>> armor, Map<EquipmentSl
                     EquipmentSlot.CHEST, List.of("boobsFlesh", "upperBodyL", "upperBodyR", "cloth"),
                     EquipmentSlot.LEGS, List.of("fleshL", "fleshR", "vagina", "curvesL", "curvesR", "kneeL", "kneeR")));
 
+    /**
+     * From 1.12.2's {@code CatNpcModel} (Luna): Jenny's armor bones; her clothes are hidden under a
+     * chestplate or leggings. Her one model has the armor bones whether she is dressed or not.
+     */
+    public static final ArmorBones LUNA = new ArmorBones(
+            JENNY.armor,
+            Map.of(
+                    EquipmentSlot.CHEST, List.of("boobsFlesh", "cloth"),
+                    EquipmentSlot.LEGS, List.of("fleshL", "fleshR", "vagina", "curvesL", "curvesR", "kneeL", "kneeR", "cloth")));
+
     public List<String> armor(EquipmentSlot slot) {
         return this.armor.getOrDefault(slot, List.of());
     }

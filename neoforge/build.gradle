@@ -44,9 +44,13 @@ neoForge {
             if (project.hasProperty('sexmod.devScene')) {
                 systemProperty 'sexmod.devScene', project.property('sexmod.devScene').toString()
             }
-            // -Psexmod.devGirl=<entity id> picks the girl (default jenny).
-            if (project.hasProperty('sexmod.devGirl')) {
-                systemProperty 'sexmod.devGirl', project.property('sexmod.devGirl').toString()
+            // -Psexmod.devGirl=<entity id> picks the girl (default jenny); -Psexmod.devShots=<ticks>
+            // (comma-separated client ticks) and -Psexmod.devThird/devFront=<tick> set the
+            // screenshots and camera switches.
+            ['sexmod.devGirl', 'sexmod.devShots', 'sexmod.devThird', 'sexmod.devFront', 'sexmod.devFaster'].each { String key ->
+                if (project.hasProperty(key)) {
+                    systemProperty key, project.property(key).toString()
+                }
             }
             if (project.hasProperty('sexmod.devWorld')) {
                 programArguments.addAll('--quickPlaySingleplayer', project.property('sexmod.devWorld').toString())
@@ -111,6 +115,7 @@ neoForge.ideSyncTask generateModMetadata
 // rearranges them into the layout 26.x and GeckoLib 5 expect:
 //   geo/<girl>/*.geo.json              -> assets/sexmod/geckolib/models/<girl>/
 //   animations/<girl>/*.animation.json -> assets/sexmod/geckolib/animations/<girl>/
+//                                         ("relative_to" objects become strings for GeckoLib 5)
 //   lang/*.lang                        -> assets/sexmod/lang/*.json (entity/item keys renamed)
 // Files under src/main/resources win over generated ones; new translations go in
 // src/main/lang/<locale>.json and are merged over the converted .lang entries. Once the 1.12.2 tree is retired,
@@ -138,6 +143,15 @@ abstract class MigrateLegacyAssets extends DefaultTask {
 
         fs.copy { from(new File(src, 'geo')); include '**/*.json'; into(new File(base, 'geckolib/models')) }
         fs.copy { from(new File(src, 'animations')); include '**/*.json'; into(new File(base, 'geckolib/animations')) }
+        // Bedrock's "relative_to": {"rotation": "entity"} (Allie, Goblin, Galath) is read as a
+        // string by GeckoLib 5, which fails on the object; it ignores the value either way.
+        new File(base, 'geckolib/animations').eachFileRecurse(groovy.io.FileType.FILES) { File file ->
+            String text = file.getText('UTF-8')
+            String fixed = text.replaceAll(/"relative_to"\s*:\s*\{\s*"rotation"\s*:\s*("[^"]*")\s*\}/, '"relative_to": $1')
+            if (fixed != text) {
+                file.setText(fixed, 'UTF-8')
+            }
+        }
         fs.copy { from(new File(src, 'textures')); exclude '**/*.txt'; into(new File(base, 'textures')) }
         fs.copy { from(new File(src, 'sounds')); include '**/*.ogg'; into(new File(base, 'sounds')) }
         // 1.12.2 subtitles were bare words with no translations; drop them rather than log errors.
