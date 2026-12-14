@@ -1,93 +1,158 @@
-# Jenny Mod / Fapcraft 1.12.2 Remapped + Deobfuscated
+# Jenny Mod / Fapcraft for NeoForge 26.1.2
+
+> [!IMPORTANT]
+> **Work in progress.** The NeoForge 26.1.2 port in [`neoforge/`](neoforge/) is not finished and
+> not ready to play. So far only Jenny and the scene system are ported, roughly 15–20% of the
+> mod. Expect missing features, bugs and breaking changes, and do not use it on a world you care
+> about. The last playable version is still the **1.12.2 release** (see
+> [Playing the 1.12.2 release](#playing-the-1122-release) below).
 
 <p align="center">
-  <a href="#why">Why?</a> &nbsp;·&nbsp; <a href="#privacy">Privacy</a> &nbsp;·&nbsp; <a href="#how-do-i-download-this">How do I download this?</a> &nbsp;·&nbsp; <a href="#screenshots">Screenshots</a>
+  <a href="#what-this-will-become">What this will become</a> &nbsp;·&nbsp;
+  <a href="#port-status">Port status</a> &nbsp;·&nbsp;
+  <a href="#building-the-port">Building the port</a> &nbsp;·&nbsp;
+  <a href="#playing-the-1122-release">Playing the 1.12.2 release</a> &nbsp;·&nbsp;
+  <a href="#origins">Origins</a> &nbsp;·&nbsp;
+  <a href="#license">License</a>
 </p>
 
-Warning: This is an 18+ project (Adults Only!)
+**Warning: this is an 18+ project (adults only).**
 
-### Why?
+## What this will become
 
-This project took about 3 days of work, done for the love of java reverse engineering of course. (2 hands were used, at times...) 
+A complete, open-source port of Fapcraft (Jenny Mod) from Forge 1.12.2 to current Minecraft:
+**Minecraft 26.1.2 on NeoForge, with GeckoLib 5**. The goal is the full 1.12.2 feature set, rebuilt
+on modern APIs, and safe to run on a multiplayer server.
 
-I was thinking about what to write for this project. Initially I expected this to be a pretty easy decompilation project with SRG remapping for 1.12.2 forge but then I discovered that the new developer "trolmastercard" had started to obfuscate the later versions of Jenny Mod and so then I was forced to actually deobfuscate the java mod (ZKM 13 Obf) and remap everything. This took some real effort and process was quite interesting.
+### Everything from 1.12.2
 
-I entered this challenge thinking I was perhaps the first person to do this.<br>
-Upon a github code search mid way through the project I had found:
-- https://github.com/palkaline/jenny-mod-re existed (by @palkaline 1.12.2) 
-- https://github.com/Angina830/Jenny-mod-1.21.1 (by @Angina830 1.21 recreation)
-- https://github.com/RukoBlood/jenny-mod-re-clean (by @RukoBlood Another independent remap)
+- **All the girls:** Jenny, Ellie, Bia, the slime girl, Bee, Luna, Allie, Manglelie and the cat
+  girl, each with her own scenes, dialogue, sounds and animations.
+- **Goblins:** the goblin queen, goblin lairs in the world and her throw attack.
+- **Kobold tribes:** tribe members that take on tasks, kobold and tribe eggs, and the Dragon
+  Staff to give them orders.
+- **Galath:** flight, the coin, her knockout-and-corrupt fight and the escape minigame.
+- **Companions:** girls follow you, keep a home, wear armor and carry a weapon or bow from
+  their equipment screen, fight with you, and go down instead of dying while they have a master.
+- **Items and world:** the sex fire block, the horny potion, houses generated in the world, loot
+  tables, commands and the `sexmod.json` config.
+- **Player-girl forms:** drink the horny potion to play as a girl.
+- **Customization:** the NPC editor wand, custom model loading and downloads, and the guide book.
 
-So I am by all means late to the game. 
-<br>Nontheless what I have done here is unique in the sense that my intentions were for a **FULL remap** to the point that the deobfuscated code FULLY matched the likely sourcecode that the developer of the actual project was holding. This means every class, method, and field that could be renamed has been renamed to something meaningful. I thank some of the developers above for good referencing for certain aspects of renaming towards the end.
+### Better than 1.12.2
 
-All of this is REAL work done on a project that would otherwise have had hidden code which could have been malicious in nature. Most of the pipeline is documented here (For ZKM deobf seek https://github.com/OpenVapeCN/zkm-flowdeobf and https://github.com/Diobf/Deobfuscator and also https://github.com/java-deobfuscator) 
+- **The server makes every decision.** The 1.12.2 mod trusted whatever the client sent. Any
+  player could teleport other players, overwrite inventories or give themselves diamonds. In
+  the port, clients only *ask* (for example: "start option `blowjob`" or "go faster"). The
+  server checks who is asking, how far away they are, who owns the girl, whether she is busy
+  and whether they can pay.
+- **Scenes run on the server.** Timings are read from the animation files, so every player sees
+  the same scene, and a scene can't be started or hijacked from a modified client.
+- **Modern rendering.** GeckoLib 5 with render layers: the scene partner is drawn inside the
+  girl's rig with their own skin (slim or wide arms), with a proper first-person camera.
+- **Tested.** Unit tests and in-game GameTests run on every build. They cover scene flow,
+  request validation (range, ownership, prices, other players) and the scene controls.
+- **Assets stay in one place.** The 1.12.2 models, animations, textures, sounds and translations
+  in `src/main/resources` are converted automatically at build time, so the two versions share
+  them.
 
-My intentions for this project is mainly to have a VERIFIED safe place to download the mod, unlike the many shady websites propped up.<br> This project aims to fill the position as all the correct avenues were all taken down by the original developer.<br> Palkaline mentions of the insidious reddit subreddit (https://www.reddit.com/r/jennymod/) in which it seems the administrators are ACTIVELY being malicious.<br> They do not let you send remapped opensource versions under the pretense of "letting the mod die" (??? Why continue to moderate the subreddit)<br> So as to not violate Github's terms of service I will keep my thoughts on the grotesque endings asinine reddit mods deserve to myself.<br> Nontheless I will comment that they (the vast majority of reddit mods) are pathetic beings who's only source of pleasure and "work" is derived from being terminally-on-reddit power-tripping pricks in moderation of hobbyist places pushing their own flawed agendas.<br> They are hacks without talent, gifted power through being the first to hit a button to create a subreddit.
+## Port status
 
-### Privacy
+| Area | Status |
+|---|---|
+| Project setup, asset conversion, networking with server-side checks | ✅ Done |
+| Jenny: entity, models, menu, all scenes, dialogue and sounds | ✅ Done |
+| Scene client side: partner skin in the rig, first-person camera, horny meter, transitions, controls | ✅ Done |
+| Companions: follow, home, equipment, combat, downed state | 🚧 In progress |
+| Ellie, Bia, slime girl, Bee, Luna, Allie, Manglelie, cat girl | ⏳ Not started |
+| Goblin and lairs, Kobold tribes, Galath | ⏳ Not started |
+| Items, sex fire block, horny potion, world generation, loot, commands, config | ⏳ Not started |
+| Player-girl forms, NPC editor wand, custom models, guide book | ⏳ Not started |
 
-It's no secret that typing "Jenny Mod" leads you to all sorts of malware/adware filled websites. The developer is also dead-silent on exactly when they will release updates (hints that it's abandoned perhaps due to a letter from Mojang) The palkaline-port dude speculates that the dev farms money from horned-out Minecraft porn addicts on patreon and doesn't wish to put in the work for another update (maybe also due to some sort of threatened legal action by Mojang) which could be true. 
+Known issue: the Allie, Goblin and Galath animation files use a `relative_to` format that
+GeckoLib 5 rejects, and need fixing before those characters can be ported.
 
-Currently the only "official" method left is a Discord server where the administrators ask for your government ID. God knows what the hell they are doing with it. You should NEVER give your ID to anyone. You can barely trust companies to have the bare-minimum systems to keep it safe from leaks, and yet you would trust some idiot on Discord? Horrible Operational Security.
+Details of what is ported, how it was checked and what is still missing are in
+[`neoforge/README.md`](neoforge/README.md).
 
-The biggest reason for utilising this sourcecode is the fact that YOU KNOW it's safe. You have the FULL code, completely readable, you can mod it however you like. The only connections here are to the Mojang API to get your skin. You can't know that with the obfuscated "official" mod. If you do wish to get an official version you can still go to the fapcraft.org domain on archive.org howeve do so at your own discretion. 
+## Building the port
 
-## Features
+You need Java 25. From the repository root:
 
-- Fully deobfuscated and remapped source for Forge 1.12.2
-- Forge SRG → MCP mappings applied
-- ZKM 13 obfuscation fully reversed (dev probably pirated it)
-- Fully buildable Maven 1.12.2 Mod
-- Pipeline documented
-- docs/ has all the documentation necessary for developer understanding
+```bash
+cd neoforge
+./gradlew build              # builds the jar into build/libs/ and runs the unit tests
+./gradlew runGameTestServer  # runs the in-game GameTests on a test server
+./gradlew runClient          # starts a development client
+```
 
-You could use a free AI-agent like [Opencode Zen's Deepseek v4 flash free](https://opencode.ai/download) to hack on features, no promises that it will be great. I would recommend that you learn Blockbench and working with Geckolib if you wish to add on features (Human work is always the best!)
+The jar needs NeoForge 26.1.2 and GeckoLib 5.5.3 or later.
 
-### How do I download this?
-You go to releases on the right hand side, click on the "Latest" build and then download the .jar and place it in your AppData folder .minecraft/mods/
+## Playing the 1.12.2 release
 
-Link to latest jar build: https://github.com/ReverseEngineeringEnthusiasts/Jenny-Mod-Fapcraft/releases/latest
+Until the port is finished, the 1.12.2 version is the one to play. Its source is the
+deobfuscated and remapped mod in [`src/`](src/), and the docs for it are in [`docs/`](docs/).
 
-### Windows
+Download the latest `.jar` from the
+[releases page](https://github.com/ReverseEngineeringEnthusiasts/Jenny-Mod-Fapcraft/releases/latest).
 
-1. Make sure you have Forge 1.12.2 installed from [files.minecraftforge.net Forge 1.12.2](https://files.minecraftforge.net/net/minecraftforge/forge/index_1.12.2.html).  
-2. Press `Win + R`, type `%appdata%` and then hit Enter.  
-3. Go to `.minecraft` and then `mods`.  
-4. Place the downloaded release `.jar` there.  
-5. Launch the Minecraft Launcher, select the Forge 1.12.2 profile, and run.
+**Windows**
 
-### Prism Launcher (Recommended)
+1. Install Forge 1.12.2 from
+   [files.minecraftforge.net](https://files.minecraftforge.net/net/minecraftforge/forge/index_1.12.2.html).
+2. Press `Win + R`, type `%appdata%` and press Enter.
+3. Open `.minecraft`, then `mods`.
+4. Put the downloaded `.jar` there.
+5. Start the Minecraft Launcher, pick the Forge 1.12.2 profile and play.
 
-1. Install [Prism Launcher](https://prismlauncher.org/).  
-2. Create a new instance, press **Modrinth**, search “More FPS [FORGE]”.  
-3. In the version filter, select **1.12.2** and install.  
-4. Launch once, then close.  
-5. Right-click the instance → **Edit** → **Mods** → **Open Folder**.  
-6. Paste in the Jenny Mod/Fapcraft latest `.jar`, ensure it is enabled.  
-7. Run. This also gives you some performance mods.
+**Prism Launcher (recommended)**
 
-### Linux / macOS
+1. Install [Prism Launcher](https://prismlauncher.org/).
+2. Create a new instance, press **Modrinth** and search for "More FPS [FORGE]".
+3. In the version filter, pick **1.12.2** and install it.
+4. Start it once, then close it.
+5. Right-click the instance → **Edit** → **Mods** → **Open Folder**.
+6. Put the `.jar` there and make sure it is enabled.
+7. Play. You also get some performance mods.
 
-The process is nearly identical:
+**Linux / macOS:** the same steps, with the mods folder at `~/.minecraft/mods/` (Linux) or
+`~/Library/Application Support/minecraft/mods/` (macOS).
 
-- Linux: `~/.minecraft/mods/`  
-- macOS: `~/Library/Application Support/minecraft/mods/`
+### Extras in the 1.12.2 build
 
-### Extra additions (post-reverse engineering)
-
-- Fixed A LOT of bugs. Quite a few introduced by ZKM deobfuscation, plus a few from my own questionable efforts in custom MCP class remapping to get Maven working instead of Gradle (worth it... I think).
-- Custom model loader and GUI for loading custom character models using the "Girl Wand" item, which conveniently offers one-click downloads of all the models I've archived at https://github.com/ReverseEngineeringEnthusiasts/Jenny-Mod-Custom-Models-Archive
-- The old "legacy" wardrobe is still there (via the **Legacy** button in the reskin browser) and works alongside the new pack browser — bone-part cycling, girl-specific sliders and the 3D part previews are all restored.
-- Applied reskin packs are remembered per world (`sexmod/reskins/<world>.json`) and re-applied automatically when you re-enter that world; missing packs are skipped gracefully and listed in `sexmod/reskin_audit.log`.
-
-### Screenshots
+- A lot of bug fixes: some came from the ZKM deobfuscation, some from the custom MCP remapping.
+- A custom model loader and GUI on the "Girl Wand" item, with one-click downloads from the
+  [custom models archive](https://github.com/ReverseEngineeringEnthusiasts/Jenny-Mod-Custom-Models-Archive).
+- The legacy wardrobe (the **Legacy** button in the reskin browser) next to the new pack
+  browser, with bone-part cycling, girl-specific sliders and 3D part previews.
+- Reskin packs are remembered per world (`sexmod/reskins/<world>.json`) and re-applied when you
+  return. Missing packs are skipped and listed in `sexmod/reskin_audit.log`.
 
 ![Reskin pack browser](screenshots/00-reskin-browser.png)
 
 ![Legacy wardrobe](screenshots/01-legacy-wardrobe.png)
 
 ![Goblin on the shoulder](screenshots/02-goblin-shoulder.png)
+
+## Origins
+
+This project started as a full reverse engineering of the 1.12.2 mod. The later official
+versions were obfuscated with ZKM 13. They were deobfuscated, decompiled and remapped until
+every class, method and field had a meaningful name. The pipeline is documented in this
+repository; for the ZKM side see
+[zkm-flowdeobf](https://github.com/OpenVapeCN/zkm-flowdeobf),
+[Diobf/Deobfuscator](https://github.com/Diobf/Deobfuscator) and
+[java-deobfuscator](https://github.com/java-deobfuscator).
+
+Thanks to the other independent efforts that helped with naming:
+[palkaline/jenny-mod-re](https://github.com/palkaline/jenny-mod-re) (1.12.2),
+[Angina830/Jenny-mod-1.21.1](https://github.com/Angina830/Jenny-mod-1.21.1) (a 1.21 recreation)
+and [RukoBlood/jenny-mod-re-clean](https://github.com/RukoBlood/jenny-mod-re-clean).
+
+**Why it matters:** searching for "Jenny Mod" leads to sites full of malware and adware, and the
+remaining "official" channel asks for government ID on Discord. Never give your ID to anyone.
+With this repository you have the complete, readable source and can check it yourself. The
+only outside connection the mod makes is to the Mojang API, to fetch player skins.
 
 ## License
 
