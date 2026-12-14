@@ -132,6 +132,8 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         builder.define(DATA_MASTER, "");
         builder.define(DATA_PARTNER, -1);
         builder.define(DATA_SCENE, "");
+        builder.define(DATA_ATTACK_MODE, 0);
+        builder.define(DATA_ATTACK_COUNT, 0);
     }
 
     public String getSceneId() {
@@ -195,6 +197,52 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
 
     public void setMaster(@Nullable UUID master) {
         this.entityData.set(DATA_MASTER, master == null ? "" : master.toString());
+    }
+
+    // ------------------------------------------------------------------ companion (work in progress)
+
+    /** Synced for the client renderer: 0 idle, 1 melee weapon out, 2 bow out. */
+    public static final EntityDataAccessor<Integer> DATA_ATTACK_MODE = SynchedEntityData.defineId(BaseGirlEntity.class, EntityDataSerializers.INT);
+    /** Counts melee swings so the client can cycle attack0/1/2 and restart the animation. */
+    public static final EntityDataAccessor<Integer> DATA_ATTACK_COUNT = SynchedEntityData.defineId(BaseGirlEntity.class, EntityDataSerializers.INT);
+
+    /** The master, if online in this level. */
+    public @Nullable Player getMasterPlayer() {
+        UUID master = this.getMaster();
+        return master == null ? null : this.level().getPlayerByUUID(master);
+    }
+
+    /** Whether companion AI may act: no scene running and only companion actions playing. */
+    public boolean isCompanionFree() {
+        if (this.isInScene()) {
+            return false;
+        }
+        Action action = this.getCurrentAction();
+        return action == Action.NULL || action == Action.ATTACK || action == Action.BOW
+                || action == Action.SIT || action == Action.RIDE || action == Action.DOWNED;
+    }
+
+    public boolean isDowned() {
+        return this.getCurrentAction() == Action.DOWNED;
+    }
+
+    public int getAttackMode() {
+        return this.entityData.get(DATA_ATTACK_MODE);
+    }
+
+    /** SERVER only. */
+    public void setAttackMode(int mode) {
+        this.entityData.set(DATA_ATTACK_MODE, mode);
+    }
+
+    public int getAttackCount() {
+        return this.entityData.get(DATA_ATTACK_COUNT);
+    }
+
+    /** SERVER: play the next melee swing animation. */
+    public void startAttackAnimation() {
+        this.entityData.set(DATA_ATTACK_COUNT, this.getAttackCount() + 1);
+        this.setCurrentAction(Action.ATTACK);
     }
 
     public @Nullable Player getPartner() {

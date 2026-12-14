@@ -214,7 +214,7 @@ public class JennyEntity extends BaseGirlEntity {
         })));
         controllers.add(new AnimationController<JennyEntity>("eyes", 0, test -> {
             Action action = this.getCurrentAction();
-            return test.setAndContinue(action.autoBlink ? BLINK : NONE);
+            return test.setAndContinue(action == Action.NULL && action.autoBlink ? BLINK : NONE); // as 1.12.2: idle only
         }));
     }
 
