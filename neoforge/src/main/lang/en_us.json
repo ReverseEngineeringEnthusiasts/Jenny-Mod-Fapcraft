@@ -1,0 +1,12 @@
+{
+  "item.sexmod.jenny_spawn_egg": "Jenny Spawn Egg",
+  "screen.sexmod.girl_actions": "What do you want, %s?",
+  "screen.sexmod.price": "Costs %s",
+  "screen.sexmod.free": "Free",
+  "screen.sexmod.cancel": "Never mind",
+  "message.sexmod.busy": "%s is busy right now.",
+  "message.sexmod.not_your_girl": "%s belongs to someone else.",
+  "message.sexmod.too_far": "You are too far away.",
+  "message.sexmod.cannot_afford": "You need %s for that.",
+  "message.sexmod.scene_controls": "Sneak: go faster  -  Jump: finish  -  Leave: walk away"
+}

@@ -1,0 +1,214 @@
+package com.trolmastercard.sexmod.gametest;
+
+import com.trolmastercard.sexmod.Fapcraft;
+import com.trolmastercard.sexmod.entity.Action;
+import com.trolmastercard.sexmod.entity.GirlOption;
+import com.trolmastercard.sexmod.entity.JennyEntity;
+import com.trolmastercard.sexmod.entity.SceneInput;
+import com.trolmastercard.sexmod.registry.ModEntities;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.FunctionGameTestInstance;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.TestData;
+import net.minecraft.gametest.framework.TestEnvironmentDefinition;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.function.Consumer;
+
+/**
+ * Server-side tests for the scene logic and request validation. Registered only when the
+ * {@code sexmod.gametests} system property is set (the {@code gameTestServer} run sets it),
+ * so normal players never get these registry entries.
+ */
+public final class ModGameTests {
+    private static final DeferredRegister<Consumer<GameTestHelper>> FUNCTIONS =
+            DeferredRegister.create(Registries.TEST_FUNCTION, Fapcraft.MOD_ID);
+    private static final List<Test> TESTS = new ArrayList<>();
+
+    static {
+        test("dressup_runs_on_server", 200, ModGameTests::dressupRunsOnServer);
+        test("paid_scene_runs_payment_then_strip", 400, ModGameTests::paidSceneRunsPaymentThenStrip);
+        test("stranger_cannot_hijack_scene", 40, ModGameTests::strangerCannotHijackScene);
+        test("far_player_is_refused", 20, ModGameTests::farPlayerIsRefused);
+        test("unknown_option_is_ignored", 20, ModGameTests::unknownOptionIsIgnored);
+        test("owned_girl_refuses_others", 20, ModGameTests::ownedGirlRefusesOthers);
+        test("price_is_all_or_nothing", 20, ModGameTests::priceIsAllOrNothing);
+        test("scene_input_drives_loops", 1400, ModGameTests::sceneInputDrivesLoops);
+    }
+
+    private ModGameTests() {
+    }
+
+    public static void register(IEventBus modBus) {
+        if (!Boolean.getBoolean("sexmod.gametests")) {
+            return;
+        }
+        FUNCTIONS.register(modBus);
+        modBus.addListener(ModGameTests::registerTests);
+    }
+
+    private static void test(String name, int maxTicks, Consumer<GameTestHelper> body) {
+        FUNCTIONS.register(name, () -> body);
+        TESTS.add(new Test(name, maxTicks));
+    }
+
+    private static void registerTests(RegisterGameTestsEvent event) {
+        Holder<TestEnvironmentDefinition<?>> environment = event.registerEnvironment(
+                Identifier.fromNamespaceAndPath(Fapcraft.MOD_ID, "default"), new TestEnvironmentDefinition.AllOf(List.of()));
+        for (Test test : TESTS) {
+            Identifier id = Identifier.fromNamespaceAndPath(Fapcraft.MOD_ID, test.name);
+            event.registerTest(id, new FunctionGameTestInstance(
+                    ResourceKey.create(Registries.TEST_FUNCTION, id),
+                    new TestData<>(environment, Identifier.withDefaultNamespace("empty"), test.maxTicks, 1, true)));
+        }
+    }
+
+    // ------------------------------------------------------------------ tests
+
+    private static void dressupRunsOnServer(GameTestHelper helper) {
+        JennyEntity jenny = jenny(helper);
+        jenny.setDressed(false);
+        ServerPlayer player = player(helper, 1.5);
+
+        jenny.handleActionRequest(player, "dressup");
+        helper.assertTrue(jenny.getCurrentAction() == Action.STRIP, "dressup should start STRIP");
+        helper.assertFalse(jenny.isInScene(), "dressup needs no partner");
+
+        helper.runAfterDelay(65, () -> helper.assertTrue(jenny.isDressed(), "becomeNude keyframe (3.0 s) should dress her"));
+        helper.runAfterDelay(110, () -> {
+            helper.assertTrue(jenny.getCurrentAction() == Action.NULL, "stripDone (5.0 s) should end the action");
+            done(helper, player);
+        });
+    }
+
+    private static void paidSceneRunsPaymentThenStrip(GameTestHelper helper) {
+        JennyEntity jenny = jenny(helper);
+        ServerPlayer player = player(helper, 1.5);
+
+        jenny.handleActionRequest(player, "strip");
+        helper.assertTrue(jenny.getCurrentAction() == Action.PAYMENT, "strip should start with PAYMENT");
+        helper.assertTrue(jenny.isPartner(player), "the requesting player becomes the partner");
+
+        helper.runAfterDelay(190, () -> helper.assertTrue(jenny.getCurrentAction() == Action.STRIP, "paymentDone (9.16 s) -> STRIP"));
+        helper.runAfterDelay(190 + 65, () -> helper.assertFalse(jenny.isDressed(), "she is nude after becomeNude"));
+        helper.runAfterDelay(190 + 110, () -> {
+            helper.assertTrue(jenny.getCurrentAction() == Action.NULL, "scene ends after STRIP");
+            helper.assertFalse(jenny.isInScene(), "partner released when the scene ends");
+            done(helper, player);
+        });
+    }
+
+    private static void strangerCannotHijackScene(GameTestHelper helper) {
+        JennyEntity jenny = jenny(helper);
+        ServerPlayer owner = player(helper, 1.5);
+        ServerPlayer stranger = player(helper, -1.5);
+
+        jenny.handleActionRequest(owner, "blowjob");
+        jenny.handleActionRequest(stranger, "doggy");
+        jenny.handleSceneInput(stranger, SceneInput.LEAVE);
+        jenny.handleSceneInput(stranger, SceneInput.FINISH);
+        helper.assertTrue(jenny.isPartner(owner), "a stranger must not take over the scene");
+        helper.assertTrue(jenny.getCurrentAction() == Action.PAYMENT, "a stranger must not change the action");
+
+        jenny.handleSceneInput(owner, SceneInput.LEAVE);
+        helper.assertFalse(jenny.isInScene(), "the partner can leave");
+        done(helper, owner, stranger);
+    }
+
+    private static void farPlayerIsRefused(GameTestHelper helper) {
+        JennyEntity jenny = jenny(helper);
+        ServerPlayer player = player(helper, 20.0);
+        jenny.handleActionRequest(player, "blowjob");
+        helper.assertTrue(jenny.getCurrentAction() == Action.NULL, "requests from 20 blocks away are refused");
+        done(helper, player);
+    }
+
+    private static void unknownOptionIsIgnored(GameTestHelper helper) {
+        JennyEntity jenny = jenny(helper);
+        ServerPlayer player = player(helper, 1.5);
+        jenny.handleActionRequest(player, "makemerichallie");
+        jenny.handleActionRequest(player, "");
+        helper.assertTrue(jenny.getCurrentAction() == Action.NULL, "options Jenny does not offer do nothing");
+        done(helper, player);
+    }
+
+    private static void ownedGirlRefusesOthers(GameTestHelper helper) {
+        JennyEntity jenny = jenny(helper);
+        jenny.setMaster(UUID.randomUUID());
+        ServerPlayer player = player(helper, 1.5);
+        jenny.handleActionRequest(player, "dressup");
+        helper.assertTrue(jenny.getCurrentAction() == Action.NULL, "someone else's girl refuses");
+        done(helper, player);
+    }
+
+    private static void priceIsAllOrNothing(GameTestHelper helper) {
+        ServerPlayer player = player(helper, 1.5);
+        player.getInventory().clearContent();
+        player.getInventory().add(new ItemStack(Items.EMERALD, 2));
+        List<ItemStack> price = List.of(new ItemStack(Items.EMERALD, 3));
+
+        helper.assertFalse(GirlOption.takePrice(player, price), "2 emeralds cannot pay 3");
+        helper.assertTrue(player.getInventory().countItem(Items.EMERALD) == 2, "a failed payment takes nothing");
+
+        player.getInventory().add(new ItemStack(Items.EMERALD, 3));
+        helper.assertTrue(GirlOption.takePrice(player, price), "5 emeralds can pay 3");
+        helper.assertTrue(player.getInventory().countItem(Items.EMERALD) == 2, "exactly the price is taken");
+        done(helper, player);
+    }
+
+    private static void sceneInputDrivesLoops(GameTestHelper helper) {
+        JennyEntity jenny = jenny(helper);
+        ServerPlayer player = player(helper, 1.5);
+        jenny.handleActionRequest(player, "blowjob");
+
+        // PAYMENT (183) + STARTBLOWJOB (985) then SUCKBLOWJOB loops until input.
+        helper.runAfterDelay(183 + 985 + 10, () -> {
+            helper.assertTrue(jenny.getCurrentAction() == Action.SUCKBLOWJOB, "intro hands over to the slow loop");
+            jenny.handleSceneInput(player, SceneInput.FASTER);
+            helper.assertTrue(jenny.getCurrentAction() == Action.THRUSTBLOWJOB, "sneak -> fast loop");
+            jenny.handleSceneInput(player, SceneInput.FASTER);
+            helper.assertTrue(jenny.getCurrentAction() == Action.SUCKBLOWJOB, "sneak again -> slow loop");
+            jenny.handleSceneInput(player, SceneInput.FINISH);
+            helper.assertTrue(jenny.getCurrentAction() == Action.CUMBLOWJOB, "jump -> finish");
+            done(helper, player);
+        });
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    private static JennyEntity jenny(GameTestHelper helper) {
+        JennyEntity jenny = helper.spawn(ModEntities.JENNY.get(), new Vec3(0.5, 1, 0.5));
+        jenny.setNoAi(true); // keep her in place; scene logic does not depend on goals
+        return jenny;
+    }
+
+    @SuppressWarnings("removal")
+    private static ServerPlayer player(GameTestHelper helper, double xOffset) {
+        ServerPlayer player = helper.makeMockServerPlayerInLevel();
+        Vec3 pos = helper.absoluteVec(new Vec3(0.5 + xOffset, 1, 0.5));
+        player.setPos(pos.x, pos.y, pos.z);
+        return player;
+    }
+
+    private static void done(GameTestHelper helper, ServerPlayer... players) {
+        for (ServerPlayer player : players) {
+            helper.getLevel().getServer().getPlayerList().remove(player);
+        }
+        helper.succeed();
+    }
+
+    private record Test(String name, int maxTicks) {
+    }
+}
