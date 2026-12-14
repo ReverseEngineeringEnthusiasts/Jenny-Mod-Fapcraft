@@ -29,6 +29,7 @@ public class GirlRenderer<T extends BaseGirlEntity> extends GeoEntityRenderer<T,
                 Identifier.fromNamespaceAndPath(Fapcraft.MOD_ID, "textures/entity/" + name + "/" + name + ".png")));
         this.withRenderLayer((com.geckolib.renderer.layer.GeoRenderLayer) new WeaponLayer(context, (com.geckolib.renderer.base.GeoRenderer) this));
         this.withRenderLayer((com.geckolib.renderer.layer.GeoRenderLayer) new PartnerBodyLayer((com.geckolib.renderer.base.GeoRenderer) this));
+        this.withRenderLayer((com.geckolib.renderer.layer.GeoRenderLayer) new HiddenBonesLayer((com.geckolib.renderer.base.GeoRenderer) this));
     }
 
     @Override

@@ -72,8 +72,9 @@ At a glance (December 2026):
 | Companion systems (follow, home, equipment, armor, combat, downed) | Done |
 | Jenny | Done (doggy starts in place, without a bed) |
 | Ellie | Done |
-| Bia | Done (not yet checked in the preview client) |
-| Slime girl, Bee, Luna, Allie | Not started (slime and Bee start from the menu, Allie needs the `relative_to` fix) |
+| Bia | Done |
+| Slime girl | Done, scenes from her menu (pregnancy, wild slimes and hopping not ported) |
+| Bee, Luna, Allie | Not started (Bee starts from the menu, Allie needs the `relative_to` fix) |
 | Kobold tribes, goblins, Galath | Not started; parts need decisions (`CONTENT-EXCLUSIONS.md`) |
 | Manglelie, forced scenes, horny potion on NPC girls | Not ported on purpose |
 | Items (12 in 1.12.2), commands (5), world generation, natural spawns, `sexmod.json` config, player forms, custom models, guide book | Not started |
@@ -113,8 +114,14 @@ Ported:
   menu then opens again for the partner with anal or doggy; she answers, then leads the partner
   to the nearest bed), head pat and strip/dress up. At the bed the partner joins by standing
   within 1 block for 22 ticks, as in 1.12.2.
+- Slime girl (`sexmod:slime_girl`): entity, spawn egg, renderer (the slime bed of her rig shows
+  only during doggy), and a menu with blowjob, doggy (on her slime bed, starting once the partner
+  comes within a block) and strip/dress up. 1.12.2 had no menu and locked in any player who came
+  close; walking near her does nothing here. Not ported yet: her pregnancy and the wild slime it
+  produces, her hopping (she walks), swamp spawning. As in 1.12.2 she has no lines, no companion
+  commands and no name tag.
 - Tests: `SceneTimingsTest`, `LegacyGeckoAssetsTest` (GeckoLib 5 bakes Jenny's and Ellie's
-  files) and 35 GameTests covering scene flow, hijacking by other players, range, unknown options,
+  files) and 40 GameTests covering scene flow, hijacking by other players, range, unknown options,
   owners, prices, the sneak/jump loop rules, every companion command and its refusals, the
   equipment slot rules, downed/revive, regeneration and a fight, and Ellie's options by
   outfit, the carry loop and its variants, dress up, refusals during a scene, no bed, and both

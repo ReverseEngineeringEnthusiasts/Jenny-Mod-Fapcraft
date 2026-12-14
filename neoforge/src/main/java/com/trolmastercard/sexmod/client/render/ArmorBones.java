@@ -50,6 +50,14 @@ public record ArmorBones(Map<EquipmentSlot, List<String>> armor, Map<EquipmentSl
                     EquipmentSlot.CHEST, List.of("bra", "upperBodyR", "upperBodyL"),
                     EquipmentSlot.LEGS, List.of("slip", "fleshL", "fleshR", "vagina", "curvesL", "curvesR", "kneeL", "kneeR")));
 
+    /** From 1.12.2's {@code SlimeNpcModel}; she has no companion menu, so it only matters for mobs' gear. */
+    public static final ArmorBones SLIME = new ArmorBones(
+            JENNY.armor,
+            Map.of(
+                    EquipmentSlot.HEAD, List.of("bigblob"),
+                    EquipmentSlot.CHEST, List.of("boobsFlesh", "upperBodyL", "upperBodyR", "cloth"),
+                    EquipmentSlot.LEGS, List.of("fleshL", "fleshR", "vagina", "curvesL", "curvesR", "kneeL", "kneeR")));
+
     public List<String> armor(EquipmentSlot slot) {
         return this.armor.getOrDefault(slot, List.of());
     }

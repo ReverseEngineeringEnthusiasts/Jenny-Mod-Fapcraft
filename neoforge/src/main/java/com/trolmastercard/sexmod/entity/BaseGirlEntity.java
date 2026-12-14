@@ -160,6 +160,19 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         return false;
     }
 
+    /** CLIENT: bones of her rig not to draw right now (1.12.2 hid some per state in the model). */
+    public List<String> hiddenBones() {
+        return List.of();
+    }
+
+    /**
+     * Whether she offers the companion commands (follow, home, equipment). 1.12.2's slime girl,
+     * which was not an {@code AbstractGirlNpcEntity}, did not.
+     */
+    protected boolean isCompanionType() {
+        return true;
+    }
+
     /** Called every server tick while {@code action} runs; {@code ticks} counts from 0. */
     protected void onActionTick(Action action, int ticks) {
     }
@@ -318,6 +331,9 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
     private @Nullable ResourceKey<Level> homeDimension;
 
     private List<GirlOption> companionOptions(Player player) {
+        if (!this.isCompanionType()) {
+            return List.of();
+        }
         UUID master = this.getMaster();
         if (master == null) {
             return List.of(companion(FOLLOW));

@@ -5,6 +5,7 @@ import com.trolmastercard.sexmod.entity.BaseGirlEntity;
 import com.trolmastercard.sexmod.entity.BiaEntity;
 import com.trolmastercard.sexmod.entity.EllieEntity;
 import com.trolmastercard.sexmod.entity.JennyEntity;
+import com.trolmastercard.sexmod.entity.SlimeGirlEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
@@ -28,6 +29,11 @@ public final class ModEntities {
             "bia", BiaEntity::new, MobCategory.CREATURE,
             builder -> builder.sized(0.49F, 1.65F).eyeHeight(1.4F).clientTrackingRange(10));
 
+    // 1.12.2: the shared girl size and eye height. "slime_girl" keeps vanilla's "slime" name free.
+    public static final DeferredHolder<EntityType<?>, EntityType<SlimeGirlEntity>> SLIME_GIRL = ENTITIES.registerEntityType(
+            "slime_girl", SlimeGirlEntity::new, MobCategory.CREATURE,
+            builder -> builder.sized(0.49F, 1.95F).eyeHeight(1.64F).clientTrackingRange(10));
+
     private ModEntities() {
     }
 
@@ -35,5 +41,6 @@ public final class ModEntities {
         event.put(JENNY.get(), BaseGirlEntity.createAttributes().build());
         event.put(ELLIE.get(), BaseGirlEntity.createAttributes().build());
         event.put(BIA.get(), BaseGirlEntity.createAttributes().build());
+        event.put(SLIME_GIRL.get(), BaseGirlEntity.createAttributes().build());
     }
 }
