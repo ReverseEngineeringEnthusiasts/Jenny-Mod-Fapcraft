@@ -38,6 +38,7 @@ public final class DevScenePreview {
     private static @Nullable JennyEntity jenny;
     private static int serverTicks;
     private static int clientTicks;
+    private static int waitTicks;
 
     private DevScenePreview() {
     }
@@ -134,7 +135,14 @@ public final class DevScenePreview {
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (OPTION == null || minecraft.player == null || minecraft.level == null) {
+        if (OPTION == null) {
+            return;
+        }
+        if (minecraft.player == null || minecraft.level == null) {
+            if (++waitTicks % 200 == 0) { // say what is in the way of joining the world
+                com.mojang.logging.LogUtils.getLogger().info("[devScene] waiting {} ticks, screen {}", waitTicks,
+                        minecraft.screen == null ? "none" : minecraft.screen.getClass().getName() + " " + minecraft.screen.getTitle().getString());
+            }
             return;
         }
         clientTicks++;
