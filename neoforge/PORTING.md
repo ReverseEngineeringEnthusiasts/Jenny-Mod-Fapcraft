@@ -50,6 +50,19 @@ already found, and the plan for the remaining work. Update it as you go.
   Extend the hook rather than writing new ones. Sound can't be checked: the container has no
   audio device.
 
+  `-Psexmod.devScene=companion` instead equips armor and weapons, makes her follow, puts an
+  invulnerable husk next to her and then 12 blocks away, opens the equipment menu, downs her and
+  saves `run/screenshots/companion-<step>.png`. Its steps count her own ticks, not server ticks.
+
+  Preview traps:
+  - A fresh `run/options.txt` shows the accessibility onboarding screen, which blocks
+    `--quickPlaySingleplayer`. Set `onboardAccessibility:false`. The hook logs the blocking
+    screen as `[devScene] waiting ... screen ...`.
+  - Chunks around the player can take hundreds of ticks to generate under software GL. Until
+    then entities do not tick, do not move and do not sync equipment.
+  - The GameTest world is on peaceful, so monsters vanish. The companion preview sets normal.
+  - The server's player rotation does not reach the camera. Aim it on the client (`lookAt`).
+
 ## Traps already found
 
 - **GeckoLib render-state generics:**
@@ -139,29 +152,28 @@ Done, server side (all covered by GameTests in `gametest/CompanionGameTests.java
 - **Equipment rules.** Armor slots take only items that give armor in that slot (1.12.2 took
   only `ItemArmor`): no elytra, pumpkins or heads.
 
-To do, in order:
-1. **Client:**
-   - **`GirlEquipmentScreen`** (`AbstractContainerScreen`): blit `girlinventory.png` u33 v16,
-     176×114, image height 114, no labels. Register it in `RegisterMenuScreensEvent`.
-   - **Armor layer** (replaces `OutfitBonesLayer`). For each slot with armor, show the armor
-     bones and hide the matching flesh group. Jenny's groups (from 1.12.2 `JennyNpcModel`):
+Done, client side:
+- **`GirlEquipmentScreen`** draws `girlinventory.png` (u33 v16, 176×114, no labels), registered
+  in `RegisterMenuScreensEvent`.
+- **`ArmorLayer`** (replaced `OutfitBonesLayer`) hides every `armor*` bone in the main pass and
+  draws the worn slots' bones in per-bone tasks through `RigCubes` (the capture/emit helper
+  shared with `PartnerBodyLayer`). Per-girl bone groups live in `ArmorBones` (Jenny's from
+  1.12.2 `JennyNpcModel`); a slot's flesh group is hidden only if the current model has armor
+  bones for it, so the nude model (which has none) keeps her body whole.
+- **Armor texture bands run along U, not V** (the old plan was wrong): diamond and anything
+  else at the bones' own UVs, gold +72 px, iron +144, chainmail +216, leather +288 tinted with
+  `DYED_COLOR` (default `DyedItemColor.LEATHER_COLOR`). 1.12.2 drew chainmail with the iron
+  band; the texture has a chainmail band, so it is used.
+- **`WeaponLayer`** (`BlockAndItemGeoLayer` on bone `weapon`): attack mode 1 the main hand, 2 the
+  bow; X 140° for bows and slashes, the stab (`attack0`) translated (0, -0.03, -0.2) and X 50°.
+- **Idle look:** `CompanionGoal` holds the LOOK flag, so while idle it looks at the master itself.
 
-     | Slot | Armor bones | Flesh group hidden while worn |
-     |---|---|---|
-     | Head | armorHelmet | — |
-     | Chest | armorShoulderR/L, armorChest, armorBoobs | boobsFlesh, upperBodyL/R |
-     | Legs | armorBootyR/L, armorPantsLowL/R, armorPantsUpR/L, armorHip | fleshL/R, vagina, curvesL/R, kneeL/R |
-     | Feet | armorShoesL/R | — |
-
-     Draw the armor cubes like `PartnerBodyLayer` does, with the girl's texture and a V offset
-     by material in 4096 px rows: diamond and anything else +0, gold +72, iron/chain +144,
-     leather +288 tinted with `DYED_COLOR` (default `DyedItemColor.LEATHER_COLOR`). Factor the
-     cube capture and emit out of `PartnerBodyLayer` into a shared helper first.
-   - **Weapon layer** (`BlockAndItemGeoLayer` on bone `weapon`):
-     - attack mode 1 shows the main hand, attack mode 2 the off-hand bow;
-     - rotate X 140° for bows and slashes;
-     - for attack variant 0 (stab), translate (0, -0.03, -0.2), then rotate X 50°.
-2. Check the rendering with the Xvfb preview.
+Checked by hand with `-Psexmod.devScene=companion` (see "How to check things"): armor of every
+material band but iron (gold helmet, chainmail chest, dyed leather legs, diamond boots), the
+sword during melee, the bow during the shot, the equipment screen with all six slots filled,
+the companion following, fighting a dummy (melee, then bow from 12 blocks, then chasing), coming
+back, going down and regenerating. Not checked: iron armor on the model, the bow's pull
+animation (not ported: 1.12.2 faked the item use count), the run animation threshold, sounds.
 
 ## After companions
 
