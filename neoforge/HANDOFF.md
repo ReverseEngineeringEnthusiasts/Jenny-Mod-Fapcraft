@@ -1,18 +1,19 @@
 # Handoff: where the port stands and how to continue
 
-Last updated: 2026-12-14, after porting Luna.
+Last updated: 2026-12-14, after porting Luna and Allie.
 
 ## State
 
 - Branch `claude/pensive-albattani-698d3f` (the earlier work was merged to `master` in #6).
-- `./gradlew build` passes, and `./gradlew runGameTestServer` reports "All 51 required tests
-  passed" (50 mod GameTests + 1 external).
+- `./gradlew build` passes, and `./gradlew runGameTestServer` reports "All 58 required tests
+  passed" (57 mod GameTests + 1 external).
 - Ported girls: Jenny, Ellie, Bia, the slime girl (`sexmod:slime_girl`), Bee (`sexmod:bee`),
-  Luna (`sexmod:luna`). Each has a spawn egg in the Spawn Eggs tab.
-- Not checked in the preview client: Bia, the slime girl, Bee and Luna. Their server logic is covered
+  Luna (`sexmod:luna`). Each has a spawn egg in the Spawn Eggs tab. Allie (`sexmod:allie`) is
+  summoned with her lamp (`sexmod:allies_lamp`, Tools tab), as in 1.12.2.
+- Not checked in the preview client: Bia, the slime girl, Bee, Luna and Allie. Their server logic is covered
   by GameTests, and their GeckoLib files bake (`LegacyGeckoAssetsTest`). Nothing else about them
   has been looked at: rendering, camera angles, bone hiding, sounds or the Bee's flight.
-- Left to port: Allie, then Kobold tribes, Goblin and Galath (only the
+- Left to port: Kobold tribes, Goblin and Galath (only the
   content `CONTENT-EXCLUSIONS.md` allows), then items, world generation, commands and config.
 - The agreed plan: **port every character first, then test each one in the Xvfb preview and fix
   what is wrong.**
@@ -87,6 +88,11 @@ when asked.
 ---
 
 ## Known open points
+
+- Allie: her lamp is not in chest loot yet (1.12.2: mineshaft, desert pyramid, dungeon, woodland
+  mansion, weight 5). She has no player form. Her `turnPartner` values (deepthroat 180/30,
+  reverse cowgirl 0/30) and the shrink speed (0.03 per tick; 1.12.2 shrank 0.01 per frame) were
+  not looked at. 1.12.2 used a wish even when she panicked over sand; the port does the same.
 
 - Luna, not ported: her idle fishing (the `luna_hook` entity, `LunaRodItem`, the rod slot in her
   equipment menu, the catch she eats or throws away; actions `FISHING_*`). Her default iron axe

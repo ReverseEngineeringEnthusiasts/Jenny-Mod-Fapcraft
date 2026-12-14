@@ -107,10 +107,10 @@ already found, and the plan for the remaining work. Update it as you go.
   - The girl models' UVs are in 64-unit space on 4096 px textures.
 - **Old sound naming:** group `girls.jenny.huh`, index i → key `girls.jenny.huh.huh{i}`.
   `ModSounds` registers everything from `sounds.json`.
-- **Broken animation files:** the Allie, Goblin and Galath animation files fail in GeckoLib 5:
-  `"relative_to": {"rotation": "entity"}` must become a string. Fix this in
-  `migrateLegacyAssets` before porting those girls. `LegacyGeckoAssetsTest.PORTED` checks that
-  a girl's files bake.
+- **`relative_to`:** the Allie, Goblin and Galath animation files have
+  `"relative_to": {"rotation": "entity"}`, which GeckoLib 5 reads as a string and ignores.
+  `migrateLegacyAssets` rewrites it to `"relative_to": "entity"`. All legacy files bake now;
+  `LegacyGeckoAssetsTest.PORTED` checks the ported girls' files.
 - **Unit tests have no bound item components or tags** ("Components not bound yet"). Anything
   that makes an `ItemStack` or checks a tag is a GameTest.
 - **GameTests, the world:** apart from the block under the test origin, the area around a
@@ -198,8 +198,8 @@ animation (not ported: 1.12.2 faked the item use count), the run animation thres
 
 ## After companions
 
-1. The other NPC girls. Done: Ellie, Bia, the slime girl, Bee, Luna (`<Name>Entity`,
-   `<Name>GameTests`). Left: Allie. Manglelie is not ported (see `CONTENT-EXCLUSIONS.md`).
+1. The other NPC girls. Done: Ellie, Bia, the slime girl, Bee, Luna, Allie (`<Name>Entity`,
+   `<Name>GameTests`). Manglelie is not ported (see `CONTENT-EXCLUSIONS.md`).
    Each has a `docs/characters/<name>.md` reference (animations, keyframes, dialogue, sounds,
    bone groups, quirks).
    - The pattern is `BiaEntity` / `BeeGirlEntity`: an `AnimTable` (action -> animation), options,
@@ -231,7 +231,16 @@ animation (not ported: 1.12.2 faked the item use count), the run animation thres
    - Spawn eggs: recolour Jenny's egg texture with the 1.12.2 egg colours
      (`registerSpawnEntity` in the legacy `ModEntities`); add the girl's folder to
      `LegacyGeckoAssetsTest.PORTED`.
-   - Fix `relative_to` first for Allie (and Goblin, Galath).
+   - A girl whose scene is offered from the start (Allie): `beginScene` at once and open the
+     menu with `partnerMenuDuring` on her waiting action; she discards herself when the scene
+     ends (`noSave()` on her entity type).
+   - Per-girl render size: override `renderScale(partialTick)`; `ScaleLayer` applies it to the
+     rig's top-level bones (GirlRenderer cannot override GeckoLib's generic scale method).
+   - GeckoLib items (the lamp): implement `GeoItem`, hand a `GeoRenderProvider` over from the
+     client (`AlliesLampItem.renderProvider`, set in `FapcraftClient`), and point the item
+     definition at `{"type": "minecraft:special", "model": {"type": "geckolib:geckolib"}}`.
+   - Timed item use (the lamp's rub) is vanilla item use: `getUseDuration` and
+     `finishUsingItem`, so the server times it.
 2. Goblin (queen, lair, throw), the Kobold tribes (`docs/systems/tribe-system.md`) and Galath,
    without the content excluded in `CONTENT-EXCLUSIONS.md`. Its "needs a decision" entries
    (Galath's taming and tamed scenes, the goblin thief's offer) wait for the owner.

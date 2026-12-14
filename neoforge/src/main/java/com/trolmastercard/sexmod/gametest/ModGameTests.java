@@ -61,6 +61,7 @@ public final class ModGameTests {
         SlimeGirlGameTests.addAll();
         BeeGirlGameTests.addAll();
         LunaGameTests.addAll();
+        AllieGameTests.addAll();
     }
 
     private ModGameTests() {

@@ -1,6 +1,7 @@
 package com.trolmastercard.sexmod.registry;
 
 import com.trolmastercard.sexmod.Fapcraft;
+import com.trolmastercard.sexmod.entity.AllieEntity;
 import com.trolmastercard.sexmod.entity.BaseGirlEntity;
 import com.trolmastercard.sexmod.entity.BeeGirlEntity;
 import com.trolmastercard.sexmod.entity.BiaEntity;
@@ -46,6 +47,12 @@ public final class ModEntities {
             "luna", LunaEntity::new, MobCategory.CREATURE,
             builder -> builder.sized(0.49F, 1.95F).eyeHeight(1.34F).clientTrackingRange(10));
 
+    // 1.12.2 set 0.5 x 1.0 (its lamp offset constant), which left most of her model unclickable;
+    // she gets the shared girl size. Not saved: she only exists for one wish.
+    public static final DeferredHolder<EntityType<?>, EntityType<AllieEntity>> ALLIE = ENTITIES.registerEntityType(
+            "allie", AllieEntity::new, MobCategory.MISC,
+            builder -> builder.sized(0.49F, 1.95F).eyeHeight(1.64F).clientTrackingRange(10).noSave());
+
     private ModEntities() {
     }
 
@@ -56,5 +63,6 @@ public final class ModEntities {
         event.put(SLIME_GIRL.get(), BaseGirlEntity.createAttributes().build());
         event.put(BEE.get(), BeeGirlEntity.createBeeAttributes().build());
         event.put(LUNA.get(), BaseGirlEntity.createAttributes().build());
+        event.put(ALLIE.get(), BaseGirlEntity.createAttributes().build());
     }
 }

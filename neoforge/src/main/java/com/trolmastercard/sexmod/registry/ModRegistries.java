@@ -12,6 +12,7 @@ public final class ModRegistries {
 
     public static void register(IEventBus modBus) {
         ModEntities.ENTITIES.register(modBus);
+        ModDataComponents.COMPONENTS.register(modBus);
         ModItems.ITEMS.register(modBus);
         ModSounds.SOUNDS.register(modBus);
         ModMenus.MENUS.register(modBus);

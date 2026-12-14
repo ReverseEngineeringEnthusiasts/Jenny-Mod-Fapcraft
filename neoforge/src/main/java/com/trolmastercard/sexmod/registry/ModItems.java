@@ -1,6 +1,7 @@
 package com.trolmastercard.sexmod.registry;
 
 import com.trolmastercard.sexmod.Fapcraft;
+import com.trolmastercard.sexmod.item.AlliesLampItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SpawnEggItem;
@@ -28,6 +29,8 @@ public final class ModItems {
     public static final DeferredItem<SpawnEggItem> LUNA_SPAWN_EGG = ITEMS.registerItem(
             "luna_spawn_egg", SpawnEggItem::new, props -> props.spawnEgg(ModEntities.LUNA.get()));
 
+    public static final DeferredItem<AlliesLampItem> ALLIES_LAMP = ITEMS.registerItem("allies_lamp", AlliesLampItem::new);
+
     private ModItems() {
     }
 
@@ -39,6 +42,9 @@ public final class ModItems {
             event.accept(new ItemStack(SLIME_GIRL_SPAWN_EGG.get()));
             event.accept(new ItemStack(BEE_SPAWN_EGG.get()));
             event.accept(new ItemStack(LUNA_SPAWN_EGG.get()));
+        }
+        if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
+            event.accept(new ItemStack(ALLIES_LAMP.get()));
         }
     }
 }

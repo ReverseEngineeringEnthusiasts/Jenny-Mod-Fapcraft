@@ -76,7 +76,7 @@ At a glance (December 2026):
 | Slime girl | Done, scenes from her menu (pregnancy, wild slimes and hopping not ported) |
 | Bee | Done, scene from her menu (natural spawning not ported) |
 | Luna | Done, scenes from her menu (her idle fishing not ported) |
-| Allie | Not started (needs the `relative_to` fix) |
+| Allie | Done, summoned with her lamp (the lamp is not in loot yet) |
 | Kobold tribes, goblins, Galath | Not started; parts need decisions (`CONTENT-EXCLUSIONS.md`) |
 | Manglelie, forced scenes, horny potion on NPC girls | Not ported on purpose |
 | Items (12 in 1.12.2), commands (5), world generation, natural spawns, `sexmod.json` config, player forms, custom models, guide book | Not started |
@@ -133,15 +133,24 @@ Ported:
   starts once the partner stands within 1.25 blocks for 25 ticks), touch boobs (2 raw salmon,
   with its two slow variants) and a free head pat. Not ported yet: her idle fishing (hook
   entity, rod, rod slot, eating or throwing away the catch).
+- Allie (`sexmod:allie`) and her lamp (`sexmod:allies_lamp`, in the Tools tab, drawn with its
+  GeckoLib model and rub animation): holding use on the lamp for 95 ticks summons her two
+  blocks ahead, using one of the lamp's three wishes. She introduces herself (the long version
+  on the first wish), then her menu opens for the player who summoned her: "Make me rich!"
+  (1-2 diamonds, gold ingots and emeralds, spawned by the server), deepthroat or reverse cowgirl
+  (with its three slow and three fast variants). She leaves once the wish is done, when the
+  player leaves the scene, or after a minute without a choice. Over sand she panics and leaves.
 - Tests: `SceneTimingsTest`, `LegacyGeckoAssetsTest` (GeckoLib 5 bakes Jenny's and Ellie's
-  files) and 50 GameTests covering scene flow, hijacking by other players, range, unknown options,
+  files) and 57 GameTests covering scene flow, hijacking by other players, range, unknown options,
   owners, prices, the sneak/jump loop rules, every companion command and its refusals, the
   equipment slot rules, downed/revive, regeneration and a fight, and Ellie's options by
   outfit, the carry loop and its variants, dress up, refusals during a scene, no bed, and both
   bed scenes from the walk to the start, leaving on the way included; Bia's talk menu step (partner
   only, only then), both her bed scenes and head pat; the slime girl's and Bee's scenes starting
   from the menu only (standing next to them starts nothing), Bee's taming and her chest;
-  Luna's fish prices, touching with its variants, head pat, no bed, the bed scene and creepers.
+  Luna's fish prices, touching with its variants, head pat, no bed, the bed scene and creepers;
+  Allie's lamp (summon, wishes used, empty lamp, one Allie at a time), the menu step (summoner
+  only, only then), the rich wish, both scenes, sending her away and the sand panic.
 
 Checked by hand: a dev client under Xvfb (software GL) ran the blowjob scene; screenshots
 show the rig, partner skin, hidden real body, first-person view and HUD as intended. The
@@ -158,10 +167,10 @@ missionary and the carry). Not checked for Ellie: her sounds, her combat poses a
 positions, armor on her model, and the front third-person camera during scenes (it ends up
 inside her model).
 
-Bia, the slime girl, Bee and Luna have **not** been checked in the preview client yet: only their
+Bia, the slime girl, Bee, Luna and Allie have **not** been checked in the preview client yet: only their
 GameTests (server logic) and the GeckoLib bake test (their files load) ran. Their rendering,
 camera angles (`turnPartner` values were chosen from the 1.12.2 code, not looked at), bone
-hiding, sounds, the Bee's flight and Luna's walk/run/fly switch are unverified. The plan is to port every girl first and
+hiding, sounds, the Bee's flight Luna's walk/run/fly switch, Allie's lamp in hand and her shrinking are unverified. The plan is to port every girl first and
 then check and fix each one in the preview.
 
 Not ported yet, or known problems:
@@ -178,7 +187,6 @@ over (forced or non-consensual scenes, Manglelie, the horny potion used on NPC g
 proximity-triggered scenes that are redesigned to start from the menu instead.
 
 Notes for the next ports:
-- 37 of the 40 legacy GeckoLib files bake in GeckoLib 5. The animation files for Allie,
-  Goblin and Galath fail on `"relative_to": {"rotation": "entity"}`, which GeckoLib 5
-  expects as a string. Fix the files or add a migration step before porting those girls.
+- All legacy GeckoLib files bake in GeckoLib 5. `migrateLegacyAssets` rewrites Bedrock's
+  `"relative_to": {"rotation": "entity"}` (Allie, Goblin, Galath) to the string GeckoLib 5 reads.
 - To check a girl's files, add her folder name to `LegacyGeckoAssetsTest.PORTED`.

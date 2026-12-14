@@ -37,5 +37,11 @@
   "luna.dialogue.comehere": "come here - big guy hehe~",
   "luna.dialogue.hehe": "hehe~",
   "luna.dialogue.huh2": "huh?~",
-  "luna.dialogue.nya": "nya~"
+  "luna.dialogue.nya": "nya~",
+  "action.names.reversecowgirl": "Reverse cowgirl",
+  "allie.dialogue.so": "So...",
+  "item.sexmod.allies_lamp.wishes": "%s wishes left",
+  "item.sexmod.allies_lamp.wish": "%s wish left",
+  "item.sexmod.allies_lamp.empty": "The lamp has no wishes left.",
+  "item.sexmod.allies_lamp.busy": "Allie is already here."
 }
