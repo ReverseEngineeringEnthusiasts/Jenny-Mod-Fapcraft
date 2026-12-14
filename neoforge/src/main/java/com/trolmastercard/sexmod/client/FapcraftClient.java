@@ -2,6 +2,7 @@ package com.trolmastercard.sexmod.client;
 
 import com.trolmastercard.sexmod.Fapcraft;
 import com.trolmastercard.sexmod.client.render.ArmorBones;
+import com.trolmastercard.sexmod.client.render.GirlGeoModel;
 import com.trolmastercard.sexmod.client.render.GirlRenderer;
 import com.trolmastercard.sexmod.client.scene.ClientScene;
 import com.trolmastercard.sexmod.client.screen.GirlActionScreen;
@@ -32,5 +33,7 @@ public final class FapcraftClient {
 
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.JENNY.get(), context -> new GirlRenderer<>(context, "jenny", ArmorBones.JENNY));
+        event.registerEntityRenderer(ModEntities.ELLIE.get(),
+                context -> new GirlRenderer<>(context, "ellie", new GirlGeoModel<>("ellie", "dressed", "nude"), ArmorBones.ELLIE));
     }
 }

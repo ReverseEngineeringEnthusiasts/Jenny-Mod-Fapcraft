@@ -18,7 +18,12 @@ public class GirlRenderer<T extends BaseGirlEntity> extends GeoEntityRenderer<T,
     // generic bound cannot be met statically here: attach it raw.
     @SuppressWarnings({"unchecked", "rawtypes"})
     public GirlRenderer(EntityRendererProvider.Context context, String name, ArmorBones armor) {
-        super(context, new GirlGeoModel<>(name));
+        this(context, name, new GirlGeoModel<>(name), armor);
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public GirlRenderer(EntityRendererProvider.Context context, String name, GirlGeoModel<T> model, ArmorBones armor) {
+        super(context, model);
         this.shadowRadius = 0.4F;
         this.withRenderLayer((com.geckolib.renderer.layer.GeoRenderLayer) new ArmorLayer((com.geckolib.renderer.base.GeoRenderer) this, armor,
                 Identifier.fromNamespaceAndPath(Fapcraft.MOD_ID, "textures/entity/" + name + "/" + name + ".png")));

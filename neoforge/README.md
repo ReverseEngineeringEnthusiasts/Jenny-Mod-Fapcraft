@@ -82,10 +82,20 @@ Ported:
   tempting with emeralds, diamonds, gold and pearls, door opening, the downed state instead of
   death, regeneration, Jenny's attack/bow/pearl/downed/sit/ride/run animations, armor drawn on
   her rig by material (with leather dye) and her weapon in hand.
-- Tests: `SceneTimingsTest`, `LegacyGeckoAssetsTest` (GeckoLib 5 bakes Jenny's files) and
-  20 GameTests covering scene flow, hijacking by other players, range, unknown options,
+- Ellie: entity, spawn egg, renderer (dressed and nude models, armor with her headband,
+  hotpants and slip hidden under armor), movement with crouching under low ceilings, all
+  her companion lines, and her scenes: "Face fuck" (carry, four slow variants), cowgirl and
+  missionary at a bed, and dress up. For the bed scenes she leads her partner to the nearest
+  bed (up to 22 blocks), sits down and starts once the partner comes within 1.5 blocks.
+  1.12.2 reached those only through the horny-potion hug, which is not ported (see
+  `CONTENT-EXCLUSIONS.md`). The bed search (`BedSearch`) and the walk to the bed are shared
+  code for the girls still to come.
+- Tests: `SceneTimingsTest`, `LegacyGeckoAssetsTest` (GeckoLib 5 bakes Jenny's and Ellie's
+  files) and 28 GameTests covering scene flow, hijacking by other players, range, unknown options,
   owners, prices, the sneak/jump loop rules, every companion command and its refusals, the
-  equipment slot rules, downed/revive, regeneration and a fight.
+  equipment slot rules, downed/revive, regeneration and a fight, and Ellie's options by
+  outfit, the carry loop and its variants, dress up, refusals during a scene, no bed, and both
+  bed scenes from the walk to the start, leaving on the way included.
 
 Checked by hand: a dev client under Xvfb (software GL) ran the blowjob scene; screenshots
 show the rig, partner skin, hidden real body, first-person view and HUD as intended. The
@@ -94,6 +104,13 @@ leather and diamond, the sword and bow in hand, the equipment screen, and her fo
 fighting, returning and going down. Not checked: sounds (no audio device in the container),
 slim-arm skins, other actions' poses, iron armor on the model, the run animation threshold.
 The bow's pull animation is not ported.
+
+Ellie was checked the same way (`-Psexmod.devGirl=ellie` with `-Psexmod.devScene=cowgirl`,
+`missionary` or `facefuck`): she walks to the bed, sits down, says her lines, and each scene
+plays with the partner's first-person view on her (looking up for cowgirl, down for
+missionary and the carry). Not checked for Ellie: her sounds, her combat poses and weapon
+positions, armor on her model, and the front third-person camera during scenes (it ends up
+inside her model).
 
 Not ported yet:
 - Player skin tinting is approximated: the rig parts that sampled the skin's unused corner

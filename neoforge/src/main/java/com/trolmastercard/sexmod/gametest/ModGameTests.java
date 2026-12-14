@@ -49,6 +49,7 @@ public final class ModGameTests {
         test("price_is_all_or_nothing", 20, ModGameTests::priceIsAllOrNothing);
         test("scene_input_drives_loops", 1800, ModGameTests::sceneInputDrivesLoops);
         CompanionGameTests.addAll();
+        EllieGameTests.addAll();
     }
 
     private ModGameTests() {
@@ -63,12 +64,22 @@ public final class ModGameTests {
     }
 
     static void test(String name, int maxTicks, Consumer<GameTestHelper> body) {
+        test(name, maxTicks, DEFAULT_BATCH, body);
+    }
+
+    /**
+     * A test in its own batch: tests of one batch run side by side, batches one after another.
+     * Tests that place blocks other tests could react to (beds) use a batch of their own.
+     */
+    static void test(String name, int maxTicks, String batch, Consumer<GameTestHelper> body) {
         FUNCTIONS.register(name, () -> helper -> {
             forceArena(helper);
             body.accept(helper);
         });
-        TESTS.add(new Test(name, maxTicks));
+        TESTS.add(new Test(name, maxTicks, batch));
     }
+
+    static final String DEFAULT_BATCH = "default";
 
     /**
      * Force-loads the chunks around the test. The runner only force-loads the chunks the
@@ -90,9 +101,10 @@ public final class ModGameTests {
     private static final int ARENA = 16;
 
     private static void registerTests(RegisterGameTestsEvent event) {
-        Holder<TestEnvironmentDefinition<?>> environment = event.registerEnvironment(
-                Identifier.fromNamespaceAndPath(Fapcraft.MOD_ID, "default"), new TestEnvironmentDefinition.AllOf(List.of()));
+        java.util.Map<String, Holder<TestEnvironmentDefinition<?>>> environments = new java.util.HashMap<>();
         for (Test test : TESTS) {
+            Holder<TestEnvironmentDefinition<?>> environment = environments.computeIfAbsent(test.batch, batch -> event.registerEnvironment(
+                    Identifier.fromNamespaceAndPath(Fapcraft.MOD_ID, batch), new TestEnvironmentDefinition.AllOf(List.of())));
             Identifier id = Identifier.fromNamespaceAndPath(Fapcraft.MOD_ID, test.name);
             event.registerTest(id, new FunctionGameTestInstance(
                     ResourceKey.create(Registries.TEST_FUNCTION, id),
@@ -239,6 +251,6 @@ public final class ModGameTests {
         helper.succeed();
     }
 
-    private record Test(String name, int maxTicks) {
+    private record Test(String name, int maxTicks, String batch) {
     }
 }

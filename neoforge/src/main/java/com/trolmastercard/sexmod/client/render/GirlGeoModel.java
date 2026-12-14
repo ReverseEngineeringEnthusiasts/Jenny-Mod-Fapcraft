@@ -21,8 +21,13 @@ public class GirlGeoModel<T extends BaseGirlEntity> extends GeoModel<T> {
 
     /** {@code name} is both the folder and the file prefix, e.g. {@code "jenny"}. */
     public GirlGeoModel(String name) {
-        this.dressedModel = id(name + "/" + name + "dressed");
-        this.nudeModel = id(name + "/" + name + "nude");
+        this(name, name + "dressed", name + "nude");
+    }
+
+    /** For rigs whose files are named differently, e.g. Ellie's {@code dressed} and {@code nude}. */
+    public GirlGeoModel(String name, String dressedFile, String nudeFile) {
+        this.dressedModel = id(name + "/" + dressedFile);
+        this.nudeModel = id(name + "/" + nudeFile);
         this.texture = id("textures/entity/" + name + "/" + name + ".png");
         this.animations = id(name + "/" + name);
     }

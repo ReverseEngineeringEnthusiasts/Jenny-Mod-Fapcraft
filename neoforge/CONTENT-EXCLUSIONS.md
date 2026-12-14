@@ -252,6 +252,13 @@ does nothing. GameTests check that.
 
 **Why.** Rule (2): she is drugged into it, and the player is caught by it.
 
+**What the port does.** Ellie's cowgirl and missionary, which the NPC reached only through the
+potion dash and hug, are menu options instead: she leads her partner to a bed and starts when
+the partner comes close. Because of that, her hug content is unused: the animations `dash`,
+`hug`, `hugidle` and `hugselected`, and the lines `ellie.dialogue.mommyhorny`,
+`ellie.dialogue.whattodo`, "Hmm..." and "Hey!". The `hugselected` lines `ellie.dialogue.iknow`
+and `ellie.dialogue.followmedarling` are spoken as she sets off for the bed.
+
 **Not covered here:** the horny potion as the player's transformation into a girl
 (`common/potion/HornyPotion.java`, `UpdatePlayerModelPacket`, the player-girl forms). That is a
 separate system and is not a consent issue. PORTING.md lists it with items and player forms.
