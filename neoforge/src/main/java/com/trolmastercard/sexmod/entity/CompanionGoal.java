@@ -119,7 +119,7 @@ public class CompanionGoal extends Goal {
         if (this.girl.isDowned()) {
             return State.DOWNED;
         }
-        if (master.isPassenger()) {
+        if (master.isPassenger() && this.girl.fightsAndRides()) {
             return State.RIDE;
         }
         if (this.canFight(this.target, master)) {
@@ -171,6 +171,7 @@ public class CompanionGoal extends Goal {
 
     private boolean canFight(@Nullable LivingEntity target, Player master) {
         return target != null
+                && this.girl.fightsAndRides()
                 && this.targetCooldown <= 0
                 && target.isAlive()
                 && target != this.girl

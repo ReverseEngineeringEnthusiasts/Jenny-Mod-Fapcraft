@@ -2,8 +2,8 @@
 
 > [!IMPORTANT]
 > **Work in progress.** The NeoForge 26.1.2 port in [`neoforge/`](neoforge/) is not finished and
-> not ready to play. So far the scene system, the companion systems, Jenny and Ellie are ported,
-> roughly a quarter of the mod. Expect missing features, bugs and breaking changes, and do not use it on a world you care
+> not ready to play. So far the scene system, the companion systems, Jenny, Ellie, Bia, the slime girl
+> and Bee are ported, roughly a third of the mod. Expect missing features, bugs and breaking changes, and do not use it on a world you care
 > about. The last playable version is still the **1.12.2 release** (see
 > [Playing the 1.12.2 release](#playing-the-1122-release) below).
 
@@ -78,7 +78,10 @@ lists every item, where it is in the 1.12.2 source and why, for anyone handling 
 | Companions: follow, home, equipment, armor, combat, downed state | ✅ Done |
 | Ellie: carry scene, cowgirl and missionary at a bed, dress up | ✅ Done |
 | Bed scenes: finding a bed and walking to it (shared by the girls to come) | ✅ Done |
-| Bia, slime girl, Bee, Luna (the cat girl), Allie | ⏳ Not started |
+| Bia: talk, anal and prone doggy at a bed, head pat, strip | ✅ Done (not yet checked in game) |
+| Slime girl: blowjob, doggy, strip, all from her menu | ✅ Done (not yet checked in game; pregnancy not ported) |
+| Bee: her scene from the menu, taming, chest, flight | ✅ Done (not yet checked in game) |
+| Luna (the cat girl), Allie | ⏳ Not started |
 | Goblin and lairs, Kobold tribes, Galath | ⏳ Not started (parts need decisions, see below) |
 | Manglelie, forced scenes | ⛔ Not ported on purpose |
 | Items, sex fire block, horny potion, world generation, loot, commands, config | ⏳ Not started |

@@ -39,5 +39,7 @@ public final class FapcraftClient {
         // 1.12.2 used outfit 1 (armored.geo) as her dressed model; dressed.geo was never shown.
         event.registerEntityRenderer(ModEntities.SLIME_GIRL.get(),
                 context -> new GirlRenderer<>(context, "slime", new GirlGeoModel<>("slime", "armored", "nude"), ArmorBones.SLIME));
+        event.registerEntityRenderer(ModEntities.BEE.get(),
+                context -> new GirlRenderer<>(context, "bee", new GirlGeoModel<>("bee", "armored", "bee"), ArmorBones.NONE));
     }
 }

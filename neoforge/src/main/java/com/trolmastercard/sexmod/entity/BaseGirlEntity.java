@@ -173,6 +173,16 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         return true;
     }
 
+    /** Whether, as a companion, she fights and rides along (1.12.2's bee only followed). */
+    public boolean fightsAndRides() {
+        return true;
+    }
+
+    /** Whether her companion menu has the equipment screen. */
+    protected boolean hasEquipment() {
+        return true;
+    }
+
     /** Called every server tick while {@code action} runs; {@code ticks} counts from 0. */
     protected void onActionTick(Action action, int ticks) {
     }
@@ -347,7 +357,9 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         if (this.hasReachableHome()) {
             options.add(companion(GO_HOME));
         }
-        options.add(companion(EQUIPMENT));
+        if (this.hasEquipment()) {
+            options.add(companion(EQUIPMENT));
+        }
         return options;
     }
 
@@ -970,12 +982,17 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         if (!(this.level() instanceof ServerLevel level)) {
             return;
         }
-        Component line = Component.literal("<").append(this.getName()).append("> ").append(Component.translatable(key, args));
+        Component line = this.chatLine(Component.translatable(key, args));
         for (ServerPlayer player : level.players()) {
             if (player.distanceToSqr(this) <= CHAT_RANGE * CHAT_RANGE) {
                 player.sendSystemMessage(line);
             }
         }
+    }
+
+    /** How a line of hers shows in chat: {@code <girl> text}. */
+    protected Component chatLine(Component text) {
+        return Component.literal("<").append(this.getName()).append("> ").append(text);
     }
 
     /** {@code <girl> text} for a translation key. */
@@ -1031,7 +1048,9 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         }
         this.goalSelector.addGoal(0, new FloatGoal(this));
         this.goalSelector.addGoal(1, new CompanionGoal(this));
-        this.goalSelector.addGoal(2, new OpenDoorGoal(this, true));
+        if (this.getNavigation() instanceof GroundPathNavigation) {
+            this.goalSelector.addGoal(2, new OpenDoorGoal(this, true)); // flying girls cannot use doors
+        }
         this.goalSelector.addGoal(3, new TemptGoal(this, 0.67,
                 stack -> stack.is(Items.EMERALD) || stack.is(Items.DIAMOND)
                         || stack.is(Items.GOLD_INGOT) || stack.is(Items.ENDER_PEARL), false) {

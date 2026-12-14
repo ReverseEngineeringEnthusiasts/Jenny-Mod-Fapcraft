@@ -5,6 +5,7 @@ whose assets are also shared. `neoforge/` is the in-progress port to Minecraft 2
 NeoForge and GeckoLib 5. Adults-only content.
 
 Before working on the port, read:
+- `neoforge/HANDOFF.md`: current status, open points and the prompt for continuing the work.
 - `neoforge/PORTING.md`: design rules, known traps, what is half done and the order of
   remaining work.
 - `neoforge/README.md`: what is ported, how to build, test and preview.

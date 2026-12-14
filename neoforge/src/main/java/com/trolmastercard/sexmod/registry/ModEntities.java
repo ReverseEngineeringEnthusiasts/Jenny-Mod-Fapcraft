@@ -2,6 +2,7 @@ package com.trolmastercard.sexmod.registry;
 
 import com.trolmastercard.sexmod.Fapcraft;
 import com.trolmastercard.sexmod.entity.BaseGirlEntity;
+import com.trolmastercard.sexmod.entity.BeeGirlEntity;
 import com.trolmastercard.sexmod.entity.BiaEntity;
 import com.trolmastercard.sexmod.entity.EllieEntity;
 import com.trolmastercard.sexmod.entity.JennyEntity;
@@ -34,6 +35,11 @@ public final class ModEntities {
             "slime_girl", SlimeGirlEntity::new, MobCategory.CREATURE,
             builder -> builder.sized(0.49F, 1.95F).eyeHeight(1.64F).clientTrackingRange(10));
 
+    // 1.12.2: setSize(0.3F, 1.5F); the player form's eye height 1.3.
+    public static final DeferredHolder<EntityType<?>, EntityType<BeeGirlEntity>> BEE = ENTITIES.registerEntityType(
+            "bee", BeeGirlEntity::new, MobCategory.CREATURE,
+            builder -> builder.sized(0.3F, 1.5F).eyeHeight(1.3F).clientTrackingRange(10));
+
     private ModEntities() {
     }
 
@@ -42,5 +48,6 @@ public final class ModEntities {
         event.put(ELLIE.get(), BaseGirlEntity.createAttributes().build());
         event.put(BIA.get(), BaseGirlEntity.createAttributes().build());
         event.put(SLIME_GIRL.get(), BaseGirlEntity.createAttributes().build());
+        event.put(BEE.get(), BeeGirlEntity.createBeeAttributes().build());
     }
 }
