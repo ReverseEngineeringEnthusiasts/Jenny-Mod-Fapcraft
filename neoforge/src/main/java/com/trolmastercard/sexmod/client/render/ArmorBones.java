@@ -1,0 +1,38 @@
+package com.trolmastercard.sexmod.client.render;
+
+import net.minecraft.world.entity.EquipmentSlot;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Which bones of a girl's rig show each armor piece, and which of her own bones it covers
+ * (1.12.2's {@code IGirlModelInfo}: {@code HeadArmor}/{@code Attachments}, {@code TopArmor}/
+ * {@code Top}, {@code BottomArmor}/{@code Bottom}, {@code ShoesArmor}/{@code Shoes}).
+ *
+ * @param armor bones drawn while the slot holds armor
+ * @param flesh bones hidden while it does
+ */
+public record ArmorBones(Map<EquipmentSlot, List<String>> armor, Map<EquipmentSlot, List<String>> flesh) {
+    public static final ArmorBones NONE = new ArmorBones(Map.of(), Map.of());
+
+    /** From 1.12.2's {@code JennyNpcModel}. Only her dressed model has armor bones. */
+    public static final ArmorBones JENNY = new ArmorBones(
+            Map.of(
+                    EquipmentSlot.HEAD, List.of("armorHelmet"),
+                    EquipmentSlot.CHEST, List.of("armorShoulderR", "armorShoulderL", "armorChest", "armorBoobs"),
+                    EquipmentSlot.LEGS, List.of("armorBootyR", "armorBootyL", "armorPantsLowL", "armorPantsLowR",
+                            "armorPantsUpR", "armorPantsUpL", "armorHip"),
+                    EquipmentSlot.FEET, List.of("armorShoesL", "armorShoesR")),
+            Map.of(
+                    EquipmentSlot.CHEST, List.of("boobsFlesh", "upperBodyL", "upperBodyR"),
+                    EquipmentSlot.LEGS, List.of("fleshL", "fleshR", "vagina", "curvesL", "curvesR", "kneeL", "kneeR")));
+
+    public List<String> armor(EquipmentSlot slot) {
+        return this.armor.getOrDefault(slot, List.of());
+    }
+
+    public List<String> flesh(EquipmentSlot slot) {
+        return this.flesh.getOrDefault(slot, List.of());
+    }
+}

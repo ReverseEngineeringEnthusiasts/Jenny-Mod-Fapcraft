@@ -3,8 +3,6 @@ package com.trolmastercard.sexmod.client.render;
 import com.geckolib.cache.model.GeoBone;
 import com.geckolib.cache.model.GeoQuad;
 import com.geckolib.cache.model.GeoVertex;
-import com.geckolib.cache.model.cuboid.CuboidGeoBone;
-import com.geckolib.cache.model.cuboid.GeoCube;
 import com.geckolib.constant.DataTickets;
 import com.geckolib.constant.dataticket.DataTicket;
 import com.geckolib.renderer.base.GeoRenderState;
@@ -14,7 +12,6 @@ import com.geckolib.renderer.base.RenderPassInfo;
 import com.geckolib.renderer.layer.GeoRenderLayer;
 import com.geckolib.util.RenderUtil;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.trolmastercard.sexmod.Fapcraft;
 import com.trolmastercard.sexmod.client.scene.ScenePov;
 import com.trolmastercard.sexmod.entity.BaseGirlEntity;
@@ -26,10 +23,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix3f;
-import org.joml.Matrix4f;
-import org.joml.Vector3f;
-import org.joml.Vector4f;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -119,7 +112,7 @@ public class PartnerBodyLayer<T extends BaseGirlEntity, R extends GeoRenderState
         String viewBone = !pov ? null
                 : Boolean.TRUE.equals(pass.getGeckolibData(BOY_CAM)) && pass.model().getBone("boyCam").isPresent() ? "boyCam" : "Head2";
 
-        List<PosedCube> cubes = new ArrayList<>();
+        List<RigCubes.Posed> cubes = new ArrayList<>();
         poseStack.pushPose();
         body.translateAwayFromPivotPoint(poseStack); // back to the bone's own frame, as the main pass has it
         this.collect(pass, body, poseStack, slim, pov, viewBone, false, cubes);
@@ -132,9 +125,9 @@ public class PartnerBodyLayer<T extends BaseGirlEntity, R extends GeoRenderState
         int overlay = pass.packedOverlay();
         int color = pass.renderColor();
         renderTasks.submitCustomGeometry(poseStack, RenderTypes.entityCutout(skin),
-                (pose, buffer) -> emit(cubes, buffer, light, overlay, color, false));
+                (pose, buffer) -> RigCubes.emit(cubes, buffer, light, overlay, color, 0F, quad -> !isTintQuad(quad)));
         renderTasks.submitCustomGeometry(poseStack, RenderTypes.entityCutout(TINT),
-                (pose, buffer) -> emit(cubes, buffer, light, overlay, color, true));
+                (pose, buffer) -> RigCubes.emit(cubes, buffer, light, overlay, color, 0F, PartnerBodyLayer::isTintQuad));
     }
 
     /**
@@ -143,7 +136,7 @@ public class PartnerBodyLayer<T extends BaseGirlEntity, R extends GeoRenderState
      * sits inside the head; {@code viewBone}, if set, reports its position to {@link ScenePov}.
      */
     private void collect(RenderPassInfo<R> pass, GeoBone bone, PoseStack poseStack, boolean slim, boolean pov,
-                         @Nullable String viewBone, boolean hidden, List<PosedCube> out) {
+                         @Nullable String viewBone, boolean hidden, List<RigCubes.Posed> out) {
         String name = bone.name();
         if ((slim && WIDE_ONLY.contains(name)) || (!slim && SLIM_ONLY.contains(name))) {
             return;
@@ -166,39 +159,14 @@ public class PartnerBodyLayer<T extends BaseGirlEntity, R extends GeoRenderState
             poseStack.popPose();
         }
         hidden |= pov && name.equals("Head2");
-        if (!hidden && bone instanceof CuboidGeoBone cuboid) {
-            for (GeoCube cube : cuboid.cubes) {
-                poseStack.pushPose();
-                cube.translateToPivotPoint(poseStack);
-                cube.rotate(poseStack);
-                cube.translateAwayFromPivotPoint(poseStack);
-                out.add(new PosedCube(cube, new Matrix4f(poseStack.last().pose()), new Matrix3f(poseStack.last().normal())));
-                poseStack.popPose();
-            }
+        if (!hidden) {
+            RigCubes.addCubes(bone, poseStack, out);
         }
         for (GeoBone child : bone.children()) {
             poseStack.pushPose();
             RenderUtil.prepMatrixForBone(poseStack, child);
             this.collect(pass, child, poseStack, slim, pov, viewBone, hidden, out);
             poseStack.popPose();
-        }
-    }
-
-    private static void emit(List<PosedCube> cubes, VertexConsumer buffer, int light, int overlay, int color, boolean tintPass) {
-        Vector4f position = new Vector4f();
-        for (PosedCube posed : cubes) {
-            for (GeoQuad quad : posed.cube.quads()) {
-                if (quad == null || isTintQuad(quad) != tintPass) {
-                    continue;
-                }
-                Vector3f normal = posed.normal.transform(quad.normalVec(), new Vector3f());
-                RenderUtil.fixInvertedFlatCube(posed.cube, normal);
-                for (GeoVertex vertex : quad.vertices()) {
-                    posed.pose.transform(position.set(vertex.posX(), vertex.posY(), vertex.posZ(), 1F));
-                    buffer.addVertex(position.x(), position.y(), position.z(), color, vertex.texU(), vertex.texV(),
-                            overlay, light, normal.x(), normal.y(), normal.z());
-                }
-            }
         }
     }
 
@@ -210,8 +178,5 @@ public class PartnerBodyLayer<T extends BaseGirlEntity, R extends GeoRenderState
             }
         }
         return true;
-    }
-
-    private record PosedCube(GeoCube cube, Matrix4f pose, Matrix3f normal) {
     }
 }
