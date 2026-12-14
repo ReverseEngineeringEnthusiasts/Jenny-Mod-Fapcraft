@@ -35,5 +35,6 @@ public final class FapcraftClient {
         event.registerEntityRenderer(ModEntities.JENNY.get(), context -> new GirlRenderer<>(context, "jenny", ArmorBones.JENNY));
         event.registerEntityRenderer(ModEntities.ELLIE.get(),
                 context -> new GirlRenderer<>(context, "ellie", new GirlGeoModel<>("ellie", "dressed", "nude"), ArmorBones.ELLIE));
+        event.registerEntityRenderer(ModEntities.BIA.get(), context -> new GirlRenderer<>(context, "bia", ArmorBones.BIA));
     }
 }

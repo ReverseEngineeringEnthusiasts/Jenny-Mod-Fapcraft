@@ -16,6 +16,9 @@ public final class ModItems {
     public static final DeferredItem<SpawnEggItem> ELLIE_SPAWN_EGG = ITEMS.registerItem(
             "ellie_spawn_egg", SpawnEggItem::new, props -> props.spawnEgg(ModEntities.ELLIE.get()));
 
+    public static final DeferredItem<SpawnEggItem> BIA_SPAWN_EGG = ITEMS.registerItem(
+            "bia_spawn_egg", SpawnEggItem::new, props -> props.spawnEgg(ModEntities.BIA.get()));
+
     private ModItems() {
     }
 
@@ -23,6 +26,7 @@ public final class ModItems {
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(new ItemStack(JENNY_SPAWN_EGG.get()));
             event.accept(new ItemStack(ELLIE_SPAWN_EGG.get()));
+            event.accept(new ItemStack(BIA_SPAWN_EGG.get()));
         }
     }
 }

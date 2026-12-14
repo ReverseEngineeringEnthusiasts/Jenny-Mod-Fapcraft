@@ -72,7 +72,8 @@ At a glance (December 2026):
 | Companion systems (follow, home, equipment, armor, combat, downed) | Done |
 | Jenny | Done (doggy starts in place, without a bed) |
 | Ellie | Done |
-| Bia, slime girl, Bee, Luna, Allie | Not started (slime and Bee start from the menu, Allie needs the `relative_to` fix) |
+| Bia | Done (not yet checked in the preview client) |
+| Slime girl, Bee, Luna, Allie | Not started (slime and Bee start from the menu, Allie needs the `relative_to` fix) |
 | Kobold tribes, goblins, Galath | Not started; parts need decisions (`CONTENT-EXCLUSIONS.md`) |
 | Manglelie, forced scenes, horny potion on NPC girls | Not ported on purpose |
 | Items (12 in 1.12.2), commands (5), world generation, natural spawns, `sexmod.json` config, player forms, custom models, guide book | Not started |
@@ -107,8 +108,13 @@ Ported:
   1.12.2 reached those only through the horny-potion hug, which is not ported (see
   `CONTENT-EXCLUSIONS.md`). The bed search (`BedSearch`) and the walk to the bed are shared
   code for the girls still to come.
+- Bia: entity, spawn egg, renderer (her leaves hidden under a helmet), her companion lines
+  (1.12.2 had them in the lang file only), the brown wool she drops, and her scenes: talk (her
+  menu then opens again for the partner with anal or doggy; she answers, then leads the partner
+  to the nearest bed), head pat and strip/dress up. At the bed the partner joins by standing
+  within 1 block for 22 ticks, as in 1.12.2.
 - Tests: `SceneTimingsTest`, `LegacyGeckoAssetsTest` (GeckoLib 5 bakes Jenny's and Ellie's
-  files) and 28 GameTests covering scene flow, hijacking by other players, range, unknown options,
+  files) and 35 GameTests covering scene flow, hijacking by other players, range, unknown options,
   owners, prices, the sneak/jump loop rules, every companion command and its refusals, the
   equipment slot rules, downed/revive, regeneration and a fight, and Ellie's options by
   outfit, the carry loop and its variants, dress up, refusals during a scene, no bed, and both

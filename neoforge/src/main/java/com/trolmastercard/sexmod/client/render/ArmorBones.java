@@ -39,6 +39,17 @@ public record ArmorBones(Map<EquipmentSlot, List<String>> armor, Map<EquipmentSl
                     EquipmentSlot.CHEST, List.of("boobsFlesh", "upperBodyL", "upperBodyR"),
                     EquipmentSlot.LEGS, List.of("fleshL", "fleshR", "vagina", "hotpants", "slip", "curvesL", "curvesR", "kneeL", "kneeR")));
 
+    /**
+     * From 1.12.2's {@code BiaNpcModel}: Jenny's armor bones; her leaves are hidden under a helmet
+     * and she wears a bra and a slip.
+     */
+    public static final ArmorBones BIA = new ArmorBones(
+            JENNY.armor,
+            Map.of(
+                    EquipmentSlot.HEAD, List.of("leaf7", "leaf8"),
+                    EquipmentSlot.CHEST, List.of("bra", "upperBodyR", "upperBodyL"),
+                    EquipmentSlot.LEGS, List.of("slip", "fleshL", "fleshR", "vagina", "curvesL", "curvesR", "kneeL", "kneeR")));
+
     public List<String> armor(EquipmentSlot slot) {
         return this.armor.getOrDefault(slot, List.of());
     }
