@@ -18,6 +18,13 @@
 
 **Warning: this is an 18+ project (adults only).**
 
+> [!NOTE]
+> **Credit:** this project is built on the work of
+> [**ReverseEngineeringEnthusiasts**](https://github.com/ReverseEngineeringEnthusiasts), who first
+> deobfuscated the mod and started the port in
+> [ReverseEngineeringEnthusiasts/Jenny-Mod-Fapcraft](https://github.com/ReverseEngineeringEnthusiasts/Jenny-Mod-Fapcraft).
+> Their readable 1.12.2 source is what made this port possible. The 1.12.2 releases below are theirs.
+
 ## What this will become
 
 A complete, open-source port of Fapcraft (Jenny Mod) from Forge 1.12.2 to current Minecraft:
@@ -163,8 +170,10 @@ Download the latest `.jar` from the
 
 ## Origins
 
-This project started as a full reverse engineering of the 1.12.2 mod. The later official
-versions were obfuscated with ZKM 13. They were deobfuscated, decompiled and remapped until
+This project started as a full reverse engineering of the 1.12.2 mod by
+[ReverseEngineeringEnthusiasts](https://github.com/ReverseEngineeringEnthusiasts), in
+[Jenny-Mod-Fapcraft](https://github.com/ReverseEngineeringEnthusiasts/Jenny-Mod-Fapcraft).
+The later official versions were obfuscated with ZKM 13. They were deobfuscated, decompiled and remapped until
 every class, method and field had a meaningful name. The pipeline is documented in this
 repository; for the ZKM side see
 [zkm-flowdeobf](https://github.com/OpenVapeCN/zkm-flowdeobf),
