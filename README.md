@@ -1,16 +1,17 @@
 # Jenny Mod / Fapcraft for NeoForge 26.1.2
 
 > [!IMPORTANT]
-> **Work in progress.** The NeoForge 26.1.2 port in [`neoforge/`](neoforge/) is not finished and
-> not ready to play. So far the scene system, the companion systems, Jenny, Ellie, Bia, the slime girl
-> and Bee are ported, roughly a third of the mod. Expect missing features, bugs and breaking changes, and do not use it on a world you care
-> about. The last playable version is still the **1.12.2 release** (see
-> [Playing the 1.12.2 release](#playing-the-1122-release) below).
+> **Feature complete, not play-tested.** Everything planned for the NeoForge 26.1.2 port in
+> [`neoforge/`](neoforge/) is in and passes its automated tests, but nobody has played it on a real
+> server yet. There is no download so far: you [build it yourself](#installing-the-port). Expect
+> bugs, and back up any world you care about. If you want something proven, play the
+> [1.12.2 release](#playing-the-1122-release).
 
 <p align="center">
-  <a href="#what-this-will-become">What this will become</a> &nbsp;·&nbsp;
+  <a href="#what-is-in-the-port">What is in it</a> &nbsp;·&nbsp;
+  <a href="#installing-the-port">Installing</a> &nbsp;·&nbsp;
+  <a href="#how-to-play">How to play</a> &nbsp;·&nbsp;
   <a href="#port-status">Port status</a> &nbsp;·&nbsp;
-  <a href="#building-the-port">Building the port</a> &nbsp;·&nbsp;
   <a href="#playing-the-1122-release">Playing the 1.12.2 release</a> &nbsp;·&nbsp;
   <a href="#origins">Origins</a> &nbsp;·&nbsp;
   <a href="#license">License</a>
@@ -25,28 +26,27 @@
 > [ReverseEngineeringEnthusiasts/Jenny-Mod-Fapcraft](https://github.com/ReverseEngineeringEnthusiasts/Jenny-Mod-Fapcraft).
 > Their readable 1.12.2 source is what made this port possible. The 1.12.2 releases below are theirs.
 
-## What this will become
+## What is in the port
 
-A complete, open-source port of Fapcraft (Jenny Mod) from Forge 1.12.2 to current Minecraft:
-**Minecraft 26.1.2 on NeoForge, with GeckoLib 5**. The goal is the full 1.12.2 feature set, rebuilt
-on modern APIs, and safe to run on a multiplayer server.
+An open-source port of Fapcraft (Jenny Mod) from Forge 1.12.2 to **Minecraft 26.1.2 on NeoForge,
+with GeckoLib 5**, rebuilt on modern APIs and designed for multiplayer servers.
 
-### Everything from 1.12.2
-
-- **The girls:** Jenny, Ellie, Bia, the slime girl, Bee, Luna (the cat girl) and Allie, each with
-  her own scenes, dialogue, sounds and animations.
-- **Goblins:** goblin lairs in the world with the queen on her throne, gold-stealing goblins to
-  catch, and goblins to carry on your shoulder and throw.
-- **Kobold tribes:** tribe members that take on tasks, the tribe egg, and the Dragon
-  Staff to give them orders.
-- **Galath:** her flying boss fight, riding her with boost charges, and her summoning coin.
-- **Companions:** girls follow you, keep a home, wear armor and carry a weapon or bow from
-  their equipment screen, fight with you, and go down instead of dying while they have a master.
-- **Items and world:** the horny potion, houses generated in the world, loot tables, commands and a
-  config file.
-- **Player-girl forms:** drink the horny potion to play as a girl.
-- **Customization:** the girl wand with its editor, custom parts and skins from ordinary resource
-  packs, and the guide book.
+- **Seven girls with scenes:** Jenny, Ellie, Bia, the slime girl, Bee, Luna (the cat girl) and
+  Allie, each with her own menu, dialogue, sounds and animations.
+- **Companions:** girls follow you, keep a home, wear armor, carry a weapon and a bow, fight at your
+  side, and go down instead of dying while they have a master.
+- **Goblins:** lairs with a queen on her throne, thieves that run off with your gold, and goblins
+  you can carry on your shoulder and throw. No scenes.
+- **Kobold tribes:** claim one with the Dragon Staff. They fell trees, dig tunnels, fill chests,
+  sleep in beds and defend you. No scenes.
+- **Galath:** a flying boss. Beat her and make peace, then call her with her coin, let her fight for
+  you and fly on her back. No scenes.
+- **World:** the houses of four girls, goblin lairs, kobold camps, natural spawns, loot and a config file.
+- **Play as a girl:** the horny potion lets you pick one of ten forms. Scenes between two players
+  start only after both agree.
+- **Customization:** the girl wand and its editor, with custom parts and skins from ordinary
+  [resource packs](neoforge/CUSTOM-PARTS.md).
+- **Guide book:** every player gets one on their first visit to a world.
 
 ### Not carried over
 
@@ -71,51 +71,84 @@ lists every item, where it is in the 1.12.2 source and why, for anyone handling 
   girl's rig with their own skin (slim or wide arms), with a proper first-person camera.
 - **Tested.** Unit tests run with every build, and in-game GameTests (`runGameTestServer`) cover
   scene flow, request validation (range, ownership, prices, other players), the scene controls,
-  the companion commands and each girl's scenes and refusals.
+  the companion commands and each girl's scenes and refusals. 135 of them run today.
 - **Assets stay in one place.** The 1.12.2 models, animations, textures, sounds and translations
   in `src/main/resources` are converted automatically at build time, so the two versions share
   them.
+
+## Installing the port
+
+There is no release yet. You need Java 25 to build the jar:
+
+```bash
+git clone https://github.com/gsmp-org/fapcraft-gsmp
+cd fapcraft-gsmp/neoforge
+./gradlew build              # the jar lands in build/libs/
+```
+
+Then install NeoForge for Minecraft 26.1.2 and put the jar in the `mods` folder together with
+[GeckoLib](https://github.com/bernie-g/geckolib) 5.5.3 or later for NeoForge 26.1.2. A server needs
+both files too.
+
+For development:
+
+```bash
+./gradlew runGameTestServer  # runs the in-game GameTests on a test server
+./gradlew runClient          # starts a development client
+```
+
+## How to play
+
+Right-click a girl to open her menu; each option shows its price. The guide book explains the rest.
+
+| Control | What it does |
+|---|---|
+| Sneak | faster, during a scene |
+| Jump | finish, once the meter is full |
+| Right Shift | leave the scene |
+| G | menu of the goblin on your shoulder |
+| L | dress or undress while playing as a girl |
+
+The last three can be rebound in the controls menu.
+
+| Item | How to get it |
+|---|---|
+| Girl wand | a gold ingot and two sticks, laid diagonally |
+| Dragon Staff | an end crystal, a gold block and a stick, in a column |
+| Horny potion | brew a poppy into a mundane potion |
+| Allie's lamp | chests in mineshafts, desert pyramids, dungeons and woodland mansions |
+| Galath's coin | beat Galath, then give her three diamonds |
+
+| Command | What it does |
+|---|---|
+| `/fapcraft accept <player>`, `/fapcraft decline <player>` | answer another player who asks you for a scene |
+| `/fapcraft requests on`, `/fapcraft requests off` | whether others may ask you at all |
+| `/setmodelcode <code>` | give the girl you look at, or your own form, a model code (girl wand in hand) |
+| `/locatenearestgoblinlair` | find the nearest loaded goblin queen |
+
+Server options are in `config/sexmod-common.toml`: `worldGeneration`, `playerFormFlying` and `guideBook`.
 
 ## Port status
 
 | Area | Status |
 |---|---|
-| Project setup, asset conversion, networking with server-side checks | ✅ Done |
-| Jenny: entity, models, menu, all scenes, dialogue and sounds | ✅ Done |
-| Scene client side: partner skin in the rig, first-person camera, horny meter, transitions, controls | ✅ Done |
+| Scenes run and checked by the server, partner skins, first-person camera, controls | ✅ Done |
 | Companions: follow, home, equipment, armor, combat, downed state | ✅ Done |
-| Ellie: carry scene, cowgirl and missionary at a bed, dress up | ✅ Done |
-| Bed scenes: finding a bed and walking to it (shared by the girls to come) | ✅ Done |
-| Bia: talk, anal and prone doggy at a bed, head pat, strip | ✅ Done |
-| Slime girl: blowjob, doggy, strip, all from her menu | ✅ Done (pregnancy not ported) |
-| Bee: her scene from the menu, taming, chest, flight | ✅ Done |
-| Luna (the cat girl), Allie | ✅ Done |
+| Jenny, Ellie, Bia, slime girl, Bee, Luna, Allie, with their scenes | ✅ Done |
 | Goblins and lairs, kobold tribes, Galath | ✅ Done, without scenes |
+| Items, horny potion, world generation, natural spawns, loot, commands, config | ✅ Done |
+| Player-girl forms, girl wand, custom parts, guide book | ✅ Done |
+| Playing it for real: a multiplayer server, sounds, a generated world | ⏳ Next |
 | Manglelie, forced scenes | ⛔ Not ported on purpose |
-| Items, horny potion, world generation, loot, commands, config | ✅ Done |
-| Player-girl forms, girl wand, custom parts (as resource packs), guide book | ✅ Done |
 
 Known issues and open points:
-- Everything was tested on a GameTest server and a single-player dev client. Nobody has played
-  it on a multiplayer server yet, and sounds have not been heard (the build machine has no
-  audio).
-- The repository's CI builds only the 1.12.2 release jar. The port is built and tested by hand.
+- Everything was tested on a GameTest server and in a single-player dev client. Nobody has played it
+  on a multiplayer server yet, and nobody has heard the sounds (the build machine has no audio).
+- Custom parts on Allie and Galath are gone after they leave, because each call creates them anew.
+- The repository's release workflow builds only the 1.12.2 jar. The port is built and tested by hand.
 
-Details of what is ported, how it was checked and what is still missing are in
-[`neoforge/README.md`](neoforge/README.md).
-
-## Building the port
-
-You need Java 25. From the repository root:
-
-```bash
-cd neoforge
-./gradlew build              # builds the jar into build/libs/ and runs the unit tests
-./gradlew runGameTestServer  # runs the in-game GameTests on a test server
-./gradlew runClient          # starts a development client
-```
-
-The jar needs NeoForge 26.1.2 and GeckoLib 5.5.3 or later.
+[`neoforge/README.md`](neoforge/README.md) has the details: what is ported, how it was checked and
+what is still open.
 
 ## Playing the 1.12.2 release
 
@@ -183,7 +216,8 @@ and [RukoBlood/jenny-mod-re-clean](https://github.com/RukoBlood/jenny-mod-re-cle
 **Why it matters:** searching for "Jenny Mod" leads to sites full of malware and adware, and the
 remaining "official" channel asks for government ID on Discord. Never give your ID to anyone.
 With this repository you have the complete, readable source and can check it yourself. The
-only outside connection the mod makes is to the Mojang API, to fetch player skins.
+port opens no connections of its own. The 1.12.2 version fetches player skins from Mojang, checks
+GitHub for updates, and downloads model packs from GitHub when you ask it to.
 
 ## License
 
