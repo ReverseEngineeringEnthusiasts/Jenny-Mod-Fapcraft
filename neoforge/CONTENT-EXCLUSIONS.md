@@ -298,6 +298,12 @@ eggs. Tribes come only from the tribe egg item and world generation.
 The tribe systems themselves (tribe egg, leader, mining and building tasks, combat, beds and
 chests, the Dragon Staff) are not sexual and are portable.
 
+**What the port does.** Kobolds always wear leather that never drops, `KoboldLayer` never draws what
+it covers, there is no chest-size gene, and there is no egg item. The nude model, the egg's files,
+the hand texture and the animations `anal*`, `blowjob*`, `mating_press*` and `paymentBackpack` are not
+in the jar, and the scene icons are wiped from `textures/gui/command.png`. The insults in 1.12.2's
+`TOXIC_LINES` are not ported either.
+
 **Where:** `common/entity/kobold/KoboldEntity.java` (`handleActionCooldown`, mating press
 actions `MATING_PRESS_START/SOFT/HARD/CUM`, cue `renderEgg`, `isRenderEgg`),
 `KoboldEggEntity.java` (`HATCH_TIME`, `spawnHatchExplosion`, `hatchEgg`), `KoboldEggItem`,
@@ -309,4 +315,4 @@ actions `MATING_PRESS_START/SOFT/HARD/CUM`, cue `renderEgg`, `isRenderEgg`),
 the jar: Manglelie's geo, animation and texture files, `geo/galath/galath_con_mang.geo.json`,
 `textures/gui/escape_minigame_ui.png`, and from the shared animation files the scene animations of
 Galath (`corrupt_*`, `rape*`, `hug_mang`, `shared.bed_*` and the rest) and of the goblins
-(`breeding_*`, `paizuri_*`, `nelson_*`, `jump_1..3`, `catch_*Bj`). The legacy lang keys still ship.
+(`breeding_*`, `paizuri_*`, `nelson_*`, `jump_1..3`, `catch_*Bj`), and the kobold files listed above. The legacy lang keys still ship.

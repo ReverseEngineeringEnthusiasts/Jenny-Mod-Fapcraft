@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "C",
+    "G",
+    "S"
+  ],
+  "key": {
+    "C": "minecraft:end_crystal",
+    "G": "minecraft:gold_block",
+    "S": "minecraft:stick"
+  },
+  "result": {
+    "id": "sexmod:dragon_staff"
+  }
+}

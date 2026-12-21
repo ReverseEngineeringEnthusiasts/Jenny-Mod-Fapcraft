@@ -183,6 +183,16 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         return true;
     }
 
+    /** Whether lethal damage knocks her down instead when she has a master. */
+    protected boolean canBeDowned() {
+        return true;
+    }
+
+    /** Pitch of her voice. */
+    protected float voicePitch() {
+        return 1.0F;
+    }
+
     /** Called every server tick while {@code action} runs; {@code ticks} counts from 0. */
     protected void onActionTick(Action action, int ticks) {
     }
@@ -472,12 +482,12 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         this.setCurrentAction(Action.NULL);
     }
 
-    private void portalParticles(ServerLevel level) {
+    protected void portalParticles(ServerLevel level) {
         level.sendParticles(ParticleTypes.PORTAL, this.getX(), this.getY() + 1.0, this.getZ(), 32, 0.2, 0.6, 0.2, 0.5);
     }
 
     /** SERVER: 1.12.2's regeneration, every {@link #REGEN_INTERVAL} ticks while hurt. */
-    private void regenerate(ServerLevel level) {
+    protected void regenerate(ServerLevel level) {
         if (this.tickCount % REGEN_INTERVAL != 0 || this.getHealth() >= this.getMaxHealth()) {
             return;
         }
@@ -496,7 +506,7 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
     /** Lethal damage downs a girl with a master instead (1.12.2's {@code DownedGirlEvents}); /kill still kills. */
     @Override
     public void die(DamageSource source) {
-        if (!this.level().isClientSide() && this.getMaster() != null && !this.isDowned()
+        if (!this.level().isClientSide() && this.canBeDowned() && this.getMaster() != null && !this.isDowned()
                 && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             this.setHealth(1.0F);
             if (this.isInScene()) {
@@ -961,7 +971,7 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
 
     protected void play(@Nullable SoundEvent sound, float volume) {
         if (sound != null && this.level().isClientSide()) {
-            this.level().playLocalSound(this.getX(), this.getY(), this.getZ(), sound, SoundSource.NEUTRAL, volume, 1.0F, false);
+            this.level().playLocalSound(this.getX(), this.getY(), this.getZ(), sound, SoundSource.NEUTRAL, volume, this.voicePitch(), false);
         }
     }
 
@@ -990,7 +1000,7 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
     protected void serverSound(String group, int index, float volume) {
         SoundEvent sound = ModSounds.get(group, index);
         if (sound != null && !this.level().isClientSide()) {
-            this.level().playSound(null, this.getX(), this.getY(), this.getZ(), sound, SoundSource.NEUTRAL, volume, 1.0F);
+            this.level().playSound(null, this.getX(), this.getY(), this.getZ(), sound, SoundSource.NEUTRAL, volume, this.voicePitch());
         }
     }
 

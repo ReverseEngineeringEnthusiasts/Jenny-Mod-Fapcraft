@@ -79,7 +79,7 @@ At a glance (December 2026):
 | Allie | Done, summoned with her lamp (found in chests) |
 | Galath | Done without scenes: wild boss, peace after the fight, coin, riding (no natural spawning yet) |
 | Goblins | Done without scenes: theft and chase, carrying and throwing, the queen and her lair |
-| Kobold tribes | Not started; to be ported without scenes (`CONTENT-EXCLUSIONS.md`) |
+| Kobold tribes | Done without scenes and eggs: claiming, the Dragon Staff, felling, digging, fights, camps and beds |
 | Manglelie, forced scenes, horny potion on NPC girls | Not ported on purpose |
 | The remaining items, commands (5), world generation, natural spawns, `sexmod.json` config, player forms, custom models, guide book | Not started |
 
@@ -162,10 +162,17 @@ Ported:
   it back; otherwise she disappears with it. A gold block as tribute stops the thefts for a while and
   one guard comes along with the giver. Lairs generate in caves; `/locatenearestgoblinlair` finds the
   nearest loaded queen. No sexual content, always dressed, see `CONTENT-EXCLUSIONS.md`.
+- Kobolds (`sexmod:kobold`) live in tribes of four with a crowned leader and a colour of their own.
+  Wild tribes roam, fell trees and replant them, and sit round a campfire at night; rival tribes
+  fight. With a Dragon Staff (end crystal, gold block, stick) you name and claim one. Hold use to
+  open the staff's wheel: follow or stay, mark beds and chests, fell a tree, dig a 3x3x30 tunnel,
+  show where everyone is. A claimed tribe works only when everyone has a bed, sleeps in those beds,
+  puts what it digs up into the marked chests, defends itself and dies for good. `sexmod:tribe_egg`
+  spawns a wild tribe.
 - Drops: Jenny, Ellie, Bia and the slime girl drop what they did in 1.12.2; Galath drops leather
   (she had no loot table).
 - Tests: `SceneTimingsTest`, `LegacyGeckoAssetsTest` (GeckoLib 5 bakes Jenny's and Ellie's
-  files) and 84 GameTests covering scene flow, hijacking by other players, range, unknown options,
+  files) and 99 GameTests covering scene flow, hijacking by other players, range, unknown options,
   owners, prices, the sneak/jump loop rules, every companion command and its refusals, the
   equipment slot rules, downed/revive, regeneration and a fight, and Ellie's options by
   outfit, the carry loop and its variants, dress up, refusals during a scene, no bed, and both
@@ -176,7 +183,7 @@ Ported:
   Allie's lamp (summon, wishes used, empty lamp, one Allie at a time), the menu step (summoner
   only, only then), the rich wish, both scenes, sending her away and the sand panic; Jenny's
   doggy with and without a bed; Galath's refusals while wild, her sword, balls, guards and knock-out,
-  giving in and making peace, killing her, the coin's owner rules, flying and boosting; goblin theft, catching, carrying, throwing, tribute and lair; chest loot
+  giving in and making peace, killing her, the coin's owner rules, flying and boosting; goblin theft, catching, carrying, throwing, tribute and lair; kobold claims, staff orders and refusals, felling, digging and storing, following, fights, sleep and camps; chest loot
   and drops.
 
 Checked by hand: a dev client under Xvfb (software GL) ran the blowjob scene; screenshots
@@ -214,6 +221,9 @@ The other girls were checked the same way (`-Psexmod.devGirl=<id>`, see `PORTING
 - Galath, `-Psexmod.devScene=galath-tour` (`GalathPreview`): idle, both attacks with guards, the
   knock-out with its stars, handing over the coin, the coin in hand, the summon, and a flight with
   a boost and the HUD. Not checked: riding in first person, and fighting a real survival player.
+- Kobolds, `-Psexmod.devScene=kobold-tour` (`KoboldPreview`): the looks, the staff, its wheel and the
+  marks, naming a tribe, digging, felling, a fight, the beds. Not checked: sounds, how a tribe
+  behaves over a long time in a natural world.
 - Goblins, `-Psexmod.devScene=goblin-tour` (`GoblinPreview`): the looks, picking up, the shoulder
   in third and first person, the throw, a caught thief giving the item back, and a lair built with
   its queen and guards. Not checked: a lair generated naturally in a real world.
@@ -227,7 +237,7 @@ Not ported yet, or known problems:
 - Player skin tinting is approximated: the rig parts that sampled the skin's unused corner
   use the mod's skin and blush tones from `textures/entity/partner_tint.png`.
 - The horny potion.
-- The kobold tribes, the remaining items, girl houses, natural spawns, the other commands, custom
+- The remaining items, girl houses, natural spawns, the other commands, custom
   models and the guide book.
 
 Left out on purpose: `CONTENT-EXCLUSIONS.md` lists the 1.12.2 content the port does not carry

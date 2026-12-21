@@ -15,6 +15,18 @@ import com.trolmastercard.sexmod.entity.BaseGirlEntity;
 import com.trolmastercard.sexmod.client.render.LampGeoModel;
 import com.trolmastercard.sexmod.entity.GalathEntity;
 import com.trolmastercard.sexmod.entity.GoblinEntity;
+import com.trolmastercard.sexmod.entity.KoboldEntity;
+import com.trolmastercard.sexmod.client.render.KoboldLayer;
+import com.trolmastercard.sexmod.client.render.StaffCrystalLayer;
+import com.trolmastercard.sexmod.client.render.StaffGeoModel;
+import com.trolmastercard.sexmod.client.screen.ClaimTribeScreen;
+import com.trolmastercard.sexmod.client.screen.StaffWheelScreen;
+import com.trolmastercard.sexmod.item.DragonStaffItem;
+import com.trolmastercard.sexmod.network.TribeInfoPayload;
+import com.geckolib.renderer.base.GeoRenderState;
+import com.geckolib.renderer.layer.GeoRenderLayer;
+import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import com.trolmastercard.sexmod.item.AlliesLampItem;
 import com.trolmastercard.sexmod.item.GalathCoinItem;
 import com.trolmastercard.sexmod.registry.ModEntities;
@@ -34,6 +46,11 @@ public final class FapcraftClient {
     public FapcraftClient(IEventBus modBus) {
         modBus.addListener(FapcraftClient::registerRenderers);
         modBus.addListener(FapcraftClient::registerScreens);
+        modBus.addListener((RegisterClientPayloadHandlersEvent event) -> event.register(TribeInfoPayload.TYPE, ClientTribe::receive));
+        NeoForge.EVENT_BUS.addListener(ClientTribe::onClientTick);
+        KoboldEntity.openClaimScreen = kobold -> Minecraft.getInstance().setScreen(new ClaimTribeScreen(kobold));
+        DragonStaffItem.openWheel = () -> Minecraft.getInstance().setScreen(new StaffWheelScreen());
+        DragonStaffItem.renderProvider = itemRenderer(StaffGeoModel::new, StaffCrystalLayer::new);
         ClientScene.register(modBus);
         BaseGirlEntity.openActionScreen = girl -> Minecraft.getInstance().setScreen(new GirlActionScreen(girl));
         AlliesLampItem.renderProvider = itemRenderer(LampGeoModel::new);
@@ -42,8 +59,10 @@ public final class FapcraftClient {
         GalathCoinItem.calling = () -> isUsing(GalathCoinItem.class);
     }
 
+    @SafeVarargs
     private static <I extends net.minecraft.world.item.Item & com.geckolib.animatable.GeoAnimatable> GeoRenderProvider itemRenderer(
-            java.util.function.Supplier<com.geckolib.model.GeoModel<I>> model) {
+            java.util.function.Supplier<com.geckolib.model.GeoModel<I>> model,
+            java.util.function.Function<GeoItemRenderer<I>, GeoRenderLayer<I, GeoItemRenderer.RenderData, GeoRenderState>>... layers) {
         return new GeoRenderProvider() {
             private GeoItemRenderer<I> renderer;
 
@@ -51,6 +70,9 @@ public final class FapcraftClient {
             public GeoItemRenderer<?> getGeoItemRenderer() {
                 if (this.renderer == null) {
                     this.renderer = new GeoItemRenderer<>(model.get());
+                    for (var layer : layers) {
+                        this.renderer.withRenderLayer(layer.apply(this.renderer));
+                    }
                 }
                 return this.renderer;
             }
@@ -91,6 +113,11 @@ public final class FapcraftClient {
         event.registerEntityRenderer(ModEntities.GOBLIN.get(), context -> {
             GirlRenderer<GoblinEntity> renderer = new GirlRenderer<>(context, "goblin", new GirlGeoModel<>("goblin", "armored", "armored"), ArmorBones.GOBLIN);
             renderer.addLayer(GoblinLayer::new);
+            return renderer;
+        });
+        event.registerEntityRenderer(ModEntities.KOBOLD.get(), context -> {
+            GirlRenderer<KoboldEntity> renderer = new GirlRenderer<>(context, "kobold", new GirlGeoModel<>("kobold", "armored", "armored"), ArmorBones.KOBOLD);
+            renderer.addLayer(KoboldLayer::new);
             return renderer;
         });
         event.registerEntityRenderer(ModEntities.ENERGY_BALL.get(), EnergyBallRenderer::new);

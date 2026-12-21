@@ -64,6 +64,7 @@ public final class ModGameTests {
         AllieGameTests.addAll();
         GalathGameTests.addAll();
         GoblinGameTests.addAll();
+        KoboldGameTests.addAll();
         LootGameTests.addAll();
         JennyGameTests.addAll();
     }

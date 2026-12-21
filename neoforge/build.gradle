@@ -143,10 +143,12 @@ abstract class MigrateLegacyAssets extends DefaultTask {
         File base = new File(out, 'assets/sexmod')
 
         // Content the port leaves out does not ship either (CONTENT-EXCLUSIONS.md, "Assets").
-        def excludedFiles = ['**/manglelie/**', '**/manglelie*', '**/galath_con_mang*', '**/escape_minigame_ui*', '**/goblin/goblin.geo.json']
+        def excludedFiles = ['**/manglelie/**', '**/manglelie*', '**/galath_con_mang*', '**/escape_minigame_ui*', '**/goblin/goblin.geo.json',
+                             '**/kobold/kobold.geo.json', '**/kobold/koboldegg*', '**/kobold/egg.animation.json', '**/kobold/hand.png']
         def excludedAnimations = [
                 galath: ~/animation\.(shared\.bed_|galath\.(corrupt_|rape|hug_mang|double_holding|pussy_licking|masterbat)).*/,
                 goblin: ~/animation\.goblin\.(breeding_|paizuri_|nelson_|jump_\d|catch_\dpersonBj).*/,
+                kobold: ~/animation\.kobold\.(anal|blowjob|mating_press|paymentBackpack).*/,
         ]
 
         fs.copy { from(new File(src, 'geo')); include '**/*.json'; exclude excludedFiles; into(new File(base, 'geckolib/models')) }
@@ -167,6 +169,11 @@ abstract class MigrateLegacyAssets extends DefaultTask {
             }
         }
         fs.copy { from(new File(src, 'textures')); exclude '**/*.txt'; exclude excludedFiles; into(new File(base, 'textures')) }
+        // The lower half of the command wheel's icons belongs to scenes that are not ported.
+        File wheel = new File(base, 'textures/gui/command.png')
+        def icons = javax.imageio.ImageIO.read(wheel)
+        icons.setRGB(0, 128, 256, 128, new int[256 * 128], 0, 256)
+        javax.imageio.ImageIO.write(icons, 'png', wheel)
         fs.copy { from(new File(src, 'sounds')); include '**/*.ogg'; into(new File(base, 'sounds')) }
         // Buildings; the game's data fixers update them from 1.12.2 when they load. alex and ssa were never placed.
         fs.copy { from(new File(src, 'structures')); include '*.nbt'; exclude 'alex.nbt', 'ssa.nbt'; into(new File(out, 'data/sexmod/structure')) }

@@ -278,7 +278,22 @@ animation (not ported: 1.12.2 faked the item use count), the run animation thres
    - GameTests: neighbours in a batch are about 6 blocks apart, so discard only your own entities,
      and keep things that fly close by (further chunks may not tick yet).
    - Preview with `-Psexmod.devScene=goblin-tour`.
-   Next: the Kobold tribes (`docs/systems/tribe-system.md`), also without scenes.
+   Kobolds: done, without scenes (`CONTENT-EXCLUSIONS.md`).
+   - `tribe/Tribes` is one `SavedData` per dimension; `Tribe` holds the members, leader, master, beds,
+     chests, jobs and enemies. A kobold only saves her tribe's id and joins when she first ticks, so
+     world generation just spawns entities. Every tribe is ticked every 10 ticks.
+   - `TribeTask` keeps no progress: what is left is read from the world. `KoboldGoal` is the whole AI,
+     a list of things to do where the first match wins.
+   - The staff sends only a command id (`StaffCommandPayload`); the server ray traces from the player.
+     `TribeInfoPayload` goes to whoever holds a staff, about their own tribe only, and only if their
+     connection knows it (`hasChannel`; GameTest players do not).
+   - Client boxes are `Gizmos`, called from `ClientTickEvent.Post` (`ClientTribe`).
+   - GameTests: rival tribes fight, so each test has its own batch. The test runner puts a barrier at
+     (0, 1, 0) before the body runs.
+   - Changed from 1.12.2: a campfire instead of burning netherrack in the ground, 10 health for all,
+     a faster walk, no slurs in what they say, the tribe gives up a tree or tunnel nobody can reach.
+   - Preview with `-Psexmod.devScene=kobold-tour`. Entities spawned right after login can be unloaded
+     and loaded again as new objects: look them up each tick.
 3. Items, the sex fire block, the horny potion (it skips payment), world generation
    (`docs/systems/worldgen-config.md`; the old `.nbt` structures are in the 1.12.2 assets),
    commands (`docs/systems/commands.md`) and the `sexmod.json` config.

@@ -10,6 +10,7 @@ import com.trolmastercard.sexmod.entity.EnergyBallEntity;
 import com.trolmastercard.sexmod.entity.GalathEntity;
 import com.trolmastercard.sexmod.entity.GoblinEntity;
 import com.trolmastercard.sexmod.entity.JennyEntity;
+import com.trolmastercard.sexmod.entity.KoboldEntity;
 import com.trolmastercard.sexmod.entity.LunaEntity;
 import com.trolmastercard.sexmod.entity.SlimeGirlEntity;
 import net.minecraft.world.entity.EntityType;
@@ -70,6 +71,11 @@ public final class ModEntities {
             "goblin", GoblinEntity::new, MobCategory.CREATURE,
             builder -> builder.sized(0.5F, 0.99F).eyeHeight(0.75F).clientTrackingRange(10).updateInterval(2));
 
+    // 1.12.2: setSize(0.5F, 0.99F), eye height 0.94.
+    public static final DeferredHolder<EntityType<?>, EntityType<KoboldEntity>> KOBOLD = ENTITIES.registerEntityType(
+            "kobold", KoboldEntity::new, MobCategory.CREATURE,
+            builder -> builder.sized(0.5F, 0.99F).eyeHeight(0.94F).clientTrackingRange(10));
+
     private ModEntities() {
     }
 
@@ -82,6 +88,7 @@ public final class ModEntities {
         event.put(LUNA.get(), BaseGirlEntity.createAttributes().build());
         event.put(GALATH.get(), GalathEntity.createGalathAttributes().build());
         event.put(GOBLIN.get(), BaseGirlEntity.createAttributes().build());
+        event.put(KOBOLD.get(), KoboldEntity.createKoboldAttributes().build());
         event.put(ALLIE.get(), BaseGirlEntity.createAttributes().build());
     }
 }

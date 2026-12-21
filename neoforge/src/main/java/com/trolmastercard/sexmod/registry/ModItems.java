@@ -2,7 +2,9 @@ package com.trolmastercard.sexmod.registry;
 
 import com.trolmastercard.sexmod.Fapcraft;
 import com.trolmastercard.sexmod.item.AlliesLampItem;
+import com.trolmastercard.sexmod.item.DragonStaffItem;
 import com.trolmastercard.sexmod.item.GalathCoinItem;
+import com.trolmastercard.sexmod.item.TribeEggItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SpawnEggItem;
@@ -40,6 +42,9 @@ public final class ModItems {
     public static final DeferredItem<SpawnEggItem> GOBLIN_SPAWN_EGG = ITEMS.registerItem(
             "goblin_spawn_egg", SpawnEggItem::new, props -> props.spawnEgg(ModEntities.GOBLIN.get()));
 
+    public static final DeferredItem<TribeEggItem> TRIBE_EGG = ITEMS.registerItem("tribe_egg", TribeEggItem::new);
+    public static final DeferredItem<DragonStaffItem> DRAGON_STAFF = ITEMS.registerItem("dragon_staff", DragonStaffItem::new);
+
     private ModItems() {
     }
 
@@ -53,10 +58,12 @@ public final class ModItems {
             event.accept(new ItemStack(LUNA_SPAWN_EGG.get()));
             event.accept(new ItemStack(GALATH_SPAWN_EGG.get()));
             event.accept(new ItemStack(GOBLIN_SPAWN_EGG.get()));
+            event.accept(new ItemStack(TRIBE_EGG.get()));
         }
         if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
             event.accept(new ItemStack(ALLIES_LAMP.get()));
             event.accept(new ItemStack(GALATH_COIN.get()));
+            event.accept(new ItemStack(DRAGON_STAFF.get()));
         }
     }
 }

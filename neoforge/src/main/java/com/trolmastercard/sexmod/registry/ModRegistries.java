@@ -2,6 +2,7 @@ package com.trolmastercard.sexmod.registry;
 
 import com.trolmastercard.sexmod.entity.LunaEntity;
 import com.trolmastercard.sexmod.network.ModNetwork;
+import com.trolmastercard.sexmod.tribe.Tribes;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.bus.api.IEventBus;
 
@@ -21,6 +22,7 @@ public final class ModRegistries {
         modBus.addListener(ModItems::addToCreativeTabs);
         modBus.addListener(ModNetwork::register);
         NeoForge.EVENT_BUS.addListener(ModCommands::register);
+        Tribes.register(NeoForge.EVENT_BUS);
         NeoForge.EVENT_BUS.addListener(LunaEntity::onEntityJoinLevel);
     }
 }
