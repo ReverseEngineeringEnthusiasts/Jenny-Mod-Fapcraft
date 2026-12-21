@@ -5,7 +5,7 @@ Last updated: 2026-12-21, after the gaps milestone.
 ## State
 
 - Branch `claude/great-cori-m3qb8z`.
-- `./gradlew build runGameTestServer` reports "All 113 required tests passed" (112 mod GameTests +
+- `./gradlew build runGameTestServer` reports "All 126 required tests passed" (125 mod GameTests +
   1 external).
 - Ported girls: Jenny, Ellie, Bia, the slime girl (`sexmod:slime_girl`), Bee (`sexmod:bee`),
   Luna (`sexmod:luna`). Each has a spawn egg in the Spawn Eggs tab. Allie (`sexmod:allie`) is
@@ -61,7 +61,8 @@ character:
 2. **Kobold tribes**: done.
 3. **World**: done.
 4. **Gaps**: done.
-5. **Player forms**, custom models, the NPC editor wand and the guide book.
+5. **Player forms** and the horny potion: done.
+6. **Custom models**, the girl wand and the guide book.
 
 Commit on the designated branch with the required trailer, and push. Open a pull request only
 when asked.
@@ -72,7 +73,7 @@ when asked.
 
 - Galath: she keeps the diamonds if the player walks off before she hands
   over the coin. 1.12.2 built an obsidian raft when she was knocked out over water; she floats up.
-- Allie: she has no player form. Her `turnPartner` values were checked in the
+- Allie: her `turnPartner` values were checked in the
   preview (deepthroat 180/30, reverse cowgirl now 180/20); the shrink speed (0.03 per tick;
   1.12.2 shrank 0.01 per frame) was not. 1.12.2 used a wish even when she panicked over sand; the port does the same.
 
@@ -94,4 +95,5 @@ when asked.
   slime girl.
 - The slime girl's doggy keeps 1.12.2's pitch 60; the partner's own shoulders fill much of the
   first-person view at that angle.
+- Player forms were only tried with mock players and one real client.
 - There is no CI for the port, and nothing has run on a multiplayer server.

@@ -4,6 +4,7 @@ import com.geckolib.animatable.GeoEntity;
 import com.geckolib.animatable.instance.AnimatableInstanceCache;
 import com.geckolib.animation.AnimationController;
 import com.geckolib.util.GeckoLibUtil;
+import com.trolmastercard.sexmod.form.PlayerForms;
 import com.trolmastercard.sexmod.menu.GirlEquipmentMenu;
 import com.trolmastercard.sexmod.registry.ModSounds;
 import net.minecraft.core.BlockPos;
@@ -235,6 +236,7 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         builder.define(DATA_ATTACK_MODE, 0);
         builder.define(DATA_ATTACK_COUNT, 0);
         builder.define(DATA_HOME, Optional.empty());
+        builder.define(DATA_PLAYED_BY, -1);
     }
 
     public String getSceneId() {
@@ -624,6 +626,72 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         this.entityData.set(DATA_PARTNER, player == null ? -1 : player.getId());
     }
 
+    // ------------------------------------------------------------------ standing in for a transformed player
+
+    /** The transformed player this girl stands in for during a scene, or -1 for a real girl. */
+    private static final EntityDataAccessor<Integer> DATA_PLAYED_BY = SynchedEntityData.defineId(BaseGirlEntity.class, EntityDataSerializers.INT);
+
+    public boolean isPlayedForm() {
+        return this.entityData.get(DATA_PLAYED_BY) != -1;
+    }
+
+    public boolean isPlayedBy(Player player) {
+        return this.entityData.get(DATA_PLAYED_BY) == player.getId();
+    }
+
+    public @Nullable Player playedBy() {
+        return this.isPlayedForm() && this.level().getEntity(this.entityData.get(DATA_PLAYED_BY)) instanceof Player player ? player : null;
+    }
+
+    /** Not a custom name: that would float in front of the partner's camera. */
+    @Override
+    public Component getName() {
+        Player owner = this.playedBy();
+        return owner != null ? owner.getName() : super.getName();
+    }
+
+    /** SERVER: stand in for {@code owner} from here on. She is never saved and leaves when the scene ends. */
+    public void playForm(ServerPlayer owner, boolean dressed) {
+        this.entityData.set(DATA_PLAYED_BY, owner.getId());
+        this.setDressed(dressed);
+        this.setInvulnerable(true);
+        this.snapTo(owner.getX(), owner.getY(), owner.getZ(), owner.getYRot(), 0.0F);
+    }
+
+    /**
+     * SERVER: start {@code scene} with {@code partner} in a transformed player's name. Both have
+     * agreed to exactly this one ({@code form.FormScenes}), so girls with a menu of their own along
+     * the way skip it, and nothing is paid.
+     */
+    public void startFormScene(ServerPlayer partner, String scene) {
+        this.startOption(partner, new GirlOption(scene, List.of(), true));
+    }
+
+    /** Keeps the owner, whose body is hidden meanwhile, where she is. False once it is over. */
+    private boolean tickPlayedForm() {
+        if (!(this.playedBy() instanceof ServerPlayer owner) || !owner.isAlive() || !this.isInScene()) {
+            if (this.isInScene()) {
+                this.endScene();
+            }
+            this.discard();
+            return false;
+        }
+        this.anchor(owner);
+        return true;
+    }
+
+    private void leaveForm() {
+        if (this.playedBy() instanceof ServerPlayer owner) {
+            PlayerForms.onSceneOver(owner, this.isDressed());
+        }
+        this.discard();
+    }
+
+    @Override
+    public boolean shouldBeSaved() {
+        return !this.isPlayedForm() && super.shouldBeSaved();
+    }
+
     // ------------------------------------------------------------------ server-side validation
 
     /** Why a player may not use this girl right now, or {@code null} if they may. */
@@ -683,6 +751,10 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
 
     /** Entry point for {@code SceneInputPayload}, on the server thread. */
     public void handleSceneInput(ServerPlayer player, SceneInput input) {
+        if (input == SceneInput.LEAVE && this.isPlayedBy(player)) {
+            this.endScene();
+            return;
+        }
         if (!this.isPartner(player)) {
             return;
         }
@@ -811,12 +883,11 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
             double step = wasSeated ? -0.8 : 1.2;
             player.teleportTo(this.getX() - Math.sin(yaw) * step, this.getY(), this.getZ() + Math.cos(yaw) * step);
         }
+        if (this.isPlayedForm()) {
+            this.leaveForm();
+        }
     }
 
-    /**
-     * During a scene the partner's body is the {@code steve} bone of her rig, so the real player
-     * is kept where the rig is (her position) and hidden by the client. Corrects drift only.
-     */
     /** Keeps her body (and, while the partner is in her rig, her head) on the scene heading. */
     private void holdSceneYaw(boolean head) {
         this.setYRot(this.sceneYaw);
@@ -826,11 +897,16 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         }
     }
 
-    private void anchorPartner(Player partner) {
-        if (partner instanceof ServerPlayer player && player.distanceToSqr(this.getX(), this.getY(), this.getZ()) > 0.09) {
-            player.teleportTo(this.getX(), this.getY(), this.getZ());
+    /**
+     * During a scene the partner's body is the {@code steve} bone of her rig, so the real player
+     * is kept where the rig is (her position) and hidden by the client. Corrects drift only.
+     */
+    private void anchor(Player player) {
+        if (player instanceof ServerPlayer serverPlayer && player.distanceToSqr(this.getX(), this.getY(), this.getZ()) > 0.09) {
+            serverPlayer.teleportTo(this.getX(), this.getY(), this.getZ());
         }
-        partner.setDeltaMovement(Vec3.ZERO);
+        player.setDeltaMovement(Vec3.ZERO);
+        player.resetFallDistance();
     }
 
     // ------------------------------------------------------------------ ticking
@@ -840,6 +916,9 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         super.tick();
         if (!(this.level() instanceof ServerLevel level)) {
             this.clientTick();
+            return;
+        }
+        if (this.isPlayedForm() && !this.tickPlayedForm()) {
             return;
         }
         if (this.getHome().isEmpty()) {
@@ -868,7 +947,7 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
             this.getNavigation().stop();
             this.holdSceneYaw(this.getCurrentAction().hasPlayer);
             if (this.getCurrentAction().hasPlayer) {
-                this.anchorPartner(partner);
+                this.anchor(partner);
             } else {
                 this.getLookControl().setLookAt(partner);
             }

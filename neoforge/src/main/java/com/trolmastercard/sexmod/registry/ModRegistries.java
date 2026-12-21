@@ -1,6 +1,7 @@
 package com.trolmastercard.sexmod.registry;
 
 import com.trolmastercard.sexmod.entity.LunaEntity;
+import com.trolmastercard.sexmod.form.PlayerForms;
 import com.trolmastercard.sexmod.network.ModNetwork;
 import com.trolmastercard.sexmod.tribe.Tribes;
 import com.trolmastercard.sexmod.world.NaturalSpawns;
@@ -14,6 +15,9 @@ public final class ModRegistries {
 
     public static void register(IEventBus modBus) {
         ModEntities.ENTITIES.register(modBus);
+        ModEffects.EFFECTS.register(modBus);
+        ModEffects.POTIONS.register(modBus);
+        ModAttachments.ATTACHMENTS.register(modBus);
         ModDataComponents.COMPONENTS.register(modBus);
         ModItems.ITEMS.register(modBus);
         ModSounds.SOUNDS.register(modBus);
@@ -25,6 +29,8 @@ public final class ModRegistries {
         modBus.addListener(ModItems::addToCreativeTabs);
         modBus.addListener(ModNetwork::register);
         NeoForge.EVENT_BUS.addListener(ModCommands::register);
+        NeoForge.EVENT_BUS.addListener(ModEffects::registerBrewing);
+        PlayerForms.register(NeoForge.EVENT_BUS);
         Tribes.register(NeoForge.EVENT_BUS);
         NeoForge.EVENT_BUS.addListener(LunaEntity::onEntityJoinLevel);
         modBus.addListener(NaturalSpawns::registerPlacements);

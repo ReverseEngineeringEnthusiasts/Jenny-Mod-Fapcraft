@@ -304,7 +304,7 @@ animation (not ported: 1.12.2 faked the item use count), the run animation thres
      Bee only appear 96 blocks away from the next of their kind. Galath replaces a naturally
      spawned wither skeleton or blaze once per 1000 blocks (`galath_sightings` saved data).
    - `ModConfig.WORLD_GENERATION` turns off houses, lairs and wild tribes. `shouldLoadOtherSkins`
-     is not ported; `allowFlying` belongs to the player forms.
+     is not ported; `allowFlying` is `playerFormFlying`.
    - Skipped: the winchester (no logic in 1.12.2), the secret map (only a name), the
      non-spreading fire (nothing in the port uses it), `/futa` and the developer commands.
    - Preview with `-Psexmod.devScene=house-tour`. Worldgen tests can run a real
@@ -317,7 +317,18 @@ animation (not ported: 1.12.2 faked the item use count), the run animation thres
    - Template blocks that cross a chunk border: `GirlHousePiece.connect` explains why the known-shape
      flag is set and shapes are joined afterwards.
    - Preview with `-Psexmod.devScene=idle-tour`.
-4. Player-girl forms, the NPC editor wand and custom models (`docs/systems/custom-models.md`),
-   and the guide book.
+4. Player forms and the horny potion: done.
+   - A form is a synced, saved attachment on the player (`ModAttachments.FORM`, `form.PlayerForm`).
+     `client.ClientForms` keeps a girl per transformed player that is in no level, copies the player to
+     her every tick and draws her from `RenderPlayerEvent.Pre`. Add a girl by adding a `FormType`.
+   - `PlayerForms.pick` works once per potion (`FormState.mayPick`); the client cannot change form alone.
+   - `FormScenes`: ask, then the other player's own answer. Then a girl entity stands in for the
+     transformed player (`BaseGirlEntity.playForm`, `startFormScene`), so the NPC scene code runs
+     unchanged. She is never saved and discards herself when the scene ends or her player is gone.
+     Girls whose scene starts behind a second menu override `startFormScene` (Bia, Allie), so exactly
+     the agreed scene starts.
+   - Mock players are not ticked by the server: GameTests call `player.doTick()`.
+   - Preview with `-Psexmod.devScene=form-tour`.
+5. The girl wand and custom models (`docs/systems/custom-models.md`), and the guide book.
 
 Keep the `README.md` status sections and this file current at each milestone.

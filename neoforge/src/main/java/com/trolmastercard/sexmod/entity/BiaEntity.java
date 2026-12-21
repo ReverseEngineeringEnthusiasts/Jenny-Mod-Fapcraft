@@ -188,6 +188,17 @@ public class BiaEntity extends BaseGirlEntity {
         }
     }
 
+    /** A transformed player and their partner already chose, so the talk is skipped. */
+    @Override
+    public void startFormScene(ServerPlayer partner, String scene) {
+        if (HEAD_PAT.equals(scene)) {
+            super.startFormScene(partner, scene);
+        } else {
+            this.setSceneId(scene);
+            this.beginScene(partner, Action.TALK_RESPONSE);
+        }
+    }
+
     /** After her answer: walk to the bed for the chosen scene (1.12.2 {@code goToSexBed}). */
     private void goToBed() {
         boolean anal = ANAL.equals(this.getSceneId());

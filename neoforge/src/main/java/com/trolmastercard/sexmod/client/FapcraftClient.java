@@ -23,6 +23,7 @@ import com.trolmastercard.sexmod.client.render.StaffGeoModel;
 import com.trolmastercard.sexmod.client.screen.ClaimTribeScreen;
 import com.trolmastercard.sexmod.client.screen.StaffWheelScreen;
 import com.trolmastercard.sexmod.item.DragonStaffItem;
+import com.trolmastercard.sexmod.network.OpenFormPickerPayload;
 import com.trolmastercard.sexmod.network.TribeInfoPayload;
 import com.geckolib.renderer.base.GeoRenderState;
 import com.geckolib.renderer.layer.GeoRenderLayer;
@@ -52,6 +53,8 @@ public final class FapcraftClient {
         KoboldEntity.openClaimScreen = kobold -> Minecraft.getInstance().setScreen(new ClaimTribeScreen(kobold));
         DragonStaffItem.openWheel = () -> Minecraft.getInstance().setScreen(new StaffWheelScreen());
         DragonStaffItem.renderProvider = itemRenderer(StaffGeoModel::new, StaffCrystalLayer::new);
+        modBus.addListener((RegisterClientPayloadHandlersEvent event) -> event.register(OpenFormPickerPayload.TYPE, (payload, context) -> ClientForms.openPicker()));
+        ClientForms.register();
         ClientScene.register(modBus);
         BaseGirlEntity.openActionScreen = girl -> Minecraft.getInstance().setScreen(new GirlActionScreen(girl));
         AlliesLampItem.renderProvider = itemRenderer(LampGeoModel::new);

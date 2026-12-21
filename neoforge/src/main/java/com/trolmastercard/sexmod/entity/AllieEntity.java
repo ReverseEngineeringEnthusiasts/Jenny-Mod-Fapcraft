@@ -244,6 +244,15 @@ public class AllieEntity extends BaseGirlEntity {
         }
     }
 
+    /** A transformed player: no lamp, so no summoning and no wish to make. */
+    @Override
+    public void startFormScene(ServerPlayer partner, String scene) {
+        this.setNoAi(true);
+        this.entityData.set(DATA_USES, 2);
+        this.setSceneId(scene);
+        this.beginScene(partner, Action.ALLIE_PREPARE_NORMAL);
+    }
+
     @Override
     protected Action nextAfter(Action finished) {
         return switch (finished) {

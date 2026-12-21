@@ -109,14 +109,27 @@ public class GoblinEntity extends BaseGirlEntity {
         }
     }
 
+    static final List<EquipmentSlot> CLOTHES = List.of(EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET);
+
+    /** What goblins and kobolds wear in {@code slot}, one of {@link #CLOTHES}; empty elsewhere. */
+    public static ItemStack leather(EquipmentSlot slot) {
+        ItemStack stack = switch (slot) {
+            case CHEST -> new ItemStack(Items.LEATHER_CHESTPLATE);
+            case LEGS -> new ItemStack(Items.LEATHER_LEGGINGS);
+            case FEET -> new ItemStack(Items.LEATHER_BOOTS);
+            default -> ItemStack.EMPTY;
+        };
+        if (!stack.isEmpty()) {
+            stack.set(DataComponents.DYED_COLOR, new DyedItemColor(LEATHER));
+        }
+        return stack;
+    }
+
     /** 1.12.2's goblins wore nothing by default; here they always wear leather. */
     private void dress() {
-        ItemStack[] clothes = {new ItemStack(Items.LEATHER_CHESTPLATE), new ItemStack(Items.LEATHER_LEGGINGS), new ItemStack(Items.LEATHER_BOOTS)};
-        EquipmentSlot[] slots = {EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
-        for (int i = 0; i < slots.length; i++) {
-            clothes[i].set(DataComponents.DYED_COLOR, new DyedItemColor(LEATHER));
-            this.setItemSlot(slots[i], clothes[i]);
-            this.setDropChance(slots[i], 0.0F);
+        for (EquipmentSlot slot : CLOTHES) {
+            this.setItemSlot(slot, leather(slot));
+            this.setDropChance(slot, 0.0F);
         }
     }
 

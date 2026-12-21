@@ -82,7 +82,8 @@ At a glance (December 2026):
 | Kobold tribes | Done without scenes and eggs: claiming, the Dragon Staff, felling, digging, fights, camps and beds |
 | Manglelie, forced scenes, horny potion on NPC girls | Not ported on purpose |
 | World | Done: girl houses, goblin lairs, kobold tribes, natural spawns, `config/sexmod-common.toml`, monsters that hunt owned kobolds |
-| Horny potion for players, custom model commands (3), player forms, custom models, guide book | Not started |
+| Horny potion, player forms | Done: brewed, one pick per potion, scenes between two players only after both agree |
+| Girl wand, custom models, guide book | Not started |
 
 Size (before Bia, slime girl and Bee): the port was 43 Java files (about 6,000 lines) against 351 files (about 69,000 lines) of
 decompiled 1.12.2 code. About 47 1.12.2 packets, many of them trusting the client, are
@@ -116,6 +117,13 @@ Ported:
   1.12.2 reached those only through the horny-potion hug, which is not ported (see
   `CONTENT-EXCLUSIONS.md`). The bed search (`BedSearch`) and the walk to the bed are shared
   code for the girls still to come.
+- Player forms: the horny potion (mundane potion and a poppy; also splash, lingering and arrow) lets a
+  player pick one of ten forms, or their own body again, five seconds after drinking it. The form is
+  saved, changes the eye height, lets the bee, Allie and Galath fly (`playerFormFlying`), wears the
+  player's armor and held item, and undresses with L. Right-clicking a player with an empty hand, when
+  one of the two is transformed, asks them for a scene; they accept or decline in chat
+  (`/fapcraft accept|decline <player>`, `/fapcraft requests off` refuses all). Either can leave with
+  Right Shift. Goblin, kobold and Galath forms have no scenes. The potion puts animals in love.
 - Bia: entity, spawn egg, renderer (her leaves hidden under a helmet), her companion lines
   (1.12.2 had them in the lang file only), the brown wool she drops, and her scenes: talk (her
   menu then opens again for the partner with anal or doggy; she answers, then leads the partner
@@ -233,13 +241,16 @@ Not checked: sounds, the Bee's chest close up (it is a small box under her arm; 
 shows only while she is tame and idle is 1.12.2's), Luna's walk/run switch and head pat, Allie's
 lamp in hand, her rich wish and her shrinking, Bia's head pat, and the slime girl's blowjob.
 
+- Player forms, `-Psexmod.devScene=form-tour` (`FormPreview`): every form from the front and its hand
+  in first person, the picker, and a head pat between two players seen from both sides. Not checked:
+  two real clients, the other scenes between players, the strip animation on a player.
+
 Not ported yet, or known problems:
 - Nothing has run on a multiplayer server with real clients yet; the GameTests use mock
   players. There is no CI for the port, so build and test it by hand before merging.
 - Player skin tinting is approximated: the rig parts that sampled the skin's unused corner
   use the mod's skin and blush tones from `textures/entity/partner_tint.png`.
-- The horny potion for players, the custom model commands, custom
-  models and the guide book.
+- The girl wand, custom models and the guide book.
 
 Left out on purpose: `CONTENT-EXCLUSIONS.md` lists the 1.12.2 content the port does not carry
 over (forced or non-consensual scenes, Manglelie, the horny potion used on NPC girls) and the

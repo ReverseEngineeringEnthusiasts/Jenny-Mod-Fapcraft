@@ -42,6 +42,9 @@ Content that fails (2) or (3) is **excluded**. Where it is unclear, it is marked
 | Goblin | Queen's breeding ambush at the throne (player locked, guards pin him down) and the guard "rewards" | Excluded |
 | Goblin | Caught thief offers sex instead of returning the stolen item ("use her") | Excluded: a caught thief only returns the item (decided December 2026) |
 | Goblin | Any goblin scene: the player form's `anal` and `paizuri` | Not ported: goblins have no scenes |
+| Player forms | Scenes with another player start from a client packet, without a checked yes | Redesigned: the other player has to accept |
+| Player forms | Goblin, kobold and Galath forms' scenes; a Manglelie form | Excluded |
+| Villagers | Horny potion starts a scene with the nearest girl | Excluded |
 | Bee | Wild bee chases the nearest player, locks them and starts a scene | Redesigned: opt-in |
 | Slime girl | Scene starts when a player comes within 1 block; player locked; self-started doggy waits for a locked player | Redesigned: opt-in |
 | Slime girl | Pregnancy after a scene: she bears a slime that grows into a new slime girl with scenes | Excluded, as for the kobold egg |
@@ -280,7 +283,26 @@ and `ellie.dialogue.followmedarling` are spoken as she sets off for the bed.
 
 **Not covered here:** the horny potion as the player's transformation into a girl
 (`common/potion/HornyPotion.java`, `UpdatePlayerModelPacket`, the player-girl forms). That is a
-separate system and is not a consent issue. PORTING.md lists it with items and player forms.
+separate system, see "Player forms" below.
+
+The same goes for villagers, who got a goal to find a girl (`GirlAiBase`).
+
+## Player forms: scenes need both players
+
+**What (1.12.2).** A transformed player's scenes start from `SexPromptPacket`, whose sender names
+both players and whether it was accepted, or directly from a command on the form's entity. The
+server moved and locked both players (`teleportPlayerToGirl`).
+
+**Why.** Rules (1), (2) and (4), and here both sides are real people.
+
+**What the port does.** One player asks for one scene, the other accepts or declines it in chat.
+Only the asked player's own answer counts, everything is checked again when they accept, a request
+runs out after 30 seconds, after a no the same player cannot ask again for a minute, and
+`/fapcraft requests off` refuses every request. Bia's form skips the talk after which her partner
+would pick the scene, so only what was agreed starts. Either player can leave at any time.
+
+The goblin, kobold and Galath forms are looks only: no scenes, and always dressed. There is no
+Manglelie form (1.12.2 had none either).
 
 ## Kobold: scenes and eggs from scenes excluded
 
@@ -309,7 +331,7 @@ chests, the Dragon Staff) are not sexual and are portable.
 
 **What the port does.** Kobolds always wear leather that never drops, `KoboldLayer` never draws what
 it covers, there is no chest-size gene, and there is no egg item. The nude model, the egg's files,
-the hand texture and the animations `anal*`, `blowjob*`, `mating_press*` and `paymentBackpack` are not
+and the animations `anal*`, `blowjob*`, `mating_press*` and `paymentBackpack` are not
 in the jar, and the scene icons are wiped from `textures/gui/command.png`. The insults in 1.12.2's
 `TOXIC_LINES` are not ported either.
 

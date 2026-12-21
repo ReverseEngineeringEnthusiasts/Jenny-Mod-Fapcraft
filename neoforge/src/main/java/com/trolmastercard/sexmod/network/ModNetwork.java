@@ -1,6 +1,8 @@
 package com.trolmastercard.sexmod.network;
 
 import com.trolmastercard.sexmod.entity.BaseGirlEntity;
+import com.trolmastercard.sexmod.form.FormScenes;
+import com.trolmastercard.sexmod.form.PlayerForms;
 import com.trolmastercard.sexmod.entity.KoboldEntity;
 import com.trolmastercard.sexmod.tribe.Tribe;
 import net.minecraft.server.level.ServerPlayer;
@@ -35,6 +37,9 @@ public final class ModNetwork {
         registrar.playToServer(SceneInputPayload.TYPE, SceneInputPayload.STREAM_CODEC, ModNetwork::onSceneInput);
         registrar.playToServer(ClaimTribePayload.TYPE, ClaimTribePayload.STREAM_CODEC, ModNetwork::onClaimTribe);
         registrar.playToServer(StaffCommandPayload.TYPE, StaffCommandPayload.STREAM_CODEC, ModNetwork::onStaffCommand);
+        registrar.playToServer(PickFormPayload.TYPE, PickFormPayload.STREAM_CODEC, ModNetwork::onPickForm);
+        registrar.playToServer(FormActionPayload.TYPE, FormActionPayload.STREAM_CODEC, ModNetwork::onFormAction);
+        registrar.playToClient(OpenFormPickerPayload.TYPE, OpenFormPickerPayload.STREAM_CODEC); // handled in FapcraftClient
         registrar.playToClient(TribeInfoPayload.TYPE, TribeInfoPayload.STREAM_CODEC); // handled in FapcraftClient
     }
 
@@ -66,6 +71,25 @@ public final class ModNetwork {
         Tribe.Command command = Tribe.Command.byId(payload.command());
         if (context.player() instanceof ServerPlayer player && command != null) {
             Tribe.command(player, command);
+        }
+    }
+
+    private static void onPickForm(PickFormPayload payload, IPayloadContext context) {
+        if (context.player() instanceof ServerPlayer player) {
+            PlayerForms.pick(player, payload.form());
+        }
+    }
+
+    private static void onFormAction(FormActionPayload payload, IPayloadContext context) {
+        if (!(context.player() instanceof ServerPlayer player)) {
+            return;
+        }
+        if (payload.playerId() != player.getId()) {
+            if (player.level().getEntity(payload.playerId()) instanceof ServerPlayer other) {
+                FormScenes.ask(player, other, payload.option());
+            }
+        } else if (FormActionPayload.CLOTHES.equals(payload.option())) {
+            PlayerForms.changeClothes(player);
         }
     }
 

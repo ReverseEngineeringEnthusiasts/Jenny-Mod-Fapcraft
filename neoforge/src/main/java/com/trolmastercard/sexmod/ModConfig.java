@@ -11,6 +11,11 @@ public final class ModConfig {
             .comment("Whether new chunks can hold girl houses, goblin lairs and kobold tribes.")
             .define("worldGeneration", true);
 
+    /** 1.12.2 {@code allowFlying}. */
+    public static final ModConfigSpec.BooleanValue PLAYER_FORM_FLYING = BUILDER
+            .comment("Whether players transformed into a bee, Allie or Galath can fly.")
+            .define("playerFormFlying", true);
+
     static final ModConfigSpec SPEC = BUILDER.build();
 
     private ModConfig() {

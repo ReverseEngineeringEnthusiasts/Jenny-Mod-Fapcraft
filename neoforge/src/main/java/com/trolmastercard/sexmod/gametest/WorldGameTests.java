@@ -225,7 +225,11 @@ final class WorldGameTests {
         helper.runAfterDelay(100, () -> {
             helper.assertTrue(husk.getTarget() == null, "wild kobolds are left alone, not " + husk.getTarget());
             player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(com.trolmastercard.sexmod.registry.ModItems.DRAGON_STAFF.get()));
-            player.setPos(kobold.position()); // she may have wandered off
+            // both have wandered for 100 ticks, maybe off the floor or behind the runner's barrier
+            Vec3 prey = helper.absoluteVec(new Vec3(3.5, 1, 4.5)), hunter = helper.absoluteVec(new Vec3(7.5, 1, 4.5));
+            kobold.snapTo(prey.x, prey.y, prey.z);
+            husk.snapTo(hunter.x, hunter.y, hunter.z);
+            player.setPos(prey);
             helper.assertTrue(Tribe.claim(player, kobold, "Prey"), "she can be claimed");
             await(helper, 250, "the husk to notice her", () -> "target " + husk.getTarget(), () -> husk.getTarget() == kobold, () -> {
                 husk.discard();

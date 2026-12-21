@@ -144,7 +144,7 @@ abstract class MigrateLegacyAssets extends DefaultTask {
 
         // Content the port leaves out does not ship either (CONTENT-EXCLUSIONS.md, "Assets").
         def excludedFiles = ['**/manglelie/**', '**/manglelie*', '**/galath_con_mang*', '**/escape_minigame_ui*', '**/goblin/goblin.geo.json',
-                             '**/kobold/kobold.geo.json', '**/kobold/koboldegg*', '**/kobold/egg.animation.json', '**/kobold/hand.png']
+                             '**/kobold/kobold.geo.json', '**/kobold/koboldegg*', '**/kobold/egg.animation.json']
         def excludedAnimations = [
                 galath: ~/animation\.(shared\.bed_|galath\.(corrupt_|rape|hug_mang|double_holding|pussy_licking|masterbat)).*/,
                 goblin: ~/animation\.goblin\.(breeding_|paizuri_|nelson_|jump_\d|catch_\dpersonBj).*/,
