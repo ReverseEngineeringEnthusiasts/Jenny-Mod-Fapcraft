@@ -335,7 +335,7 @@ final class KoboldGameTests {
 
     private static void rivals(GameTestHelper helper) {
         floor(helper);
-        List<KoboldEntity> one = wild(helper, -4.5, 0.5), two = wild(helper, 4.5, 0.5);
+        List<KoboldEntity> one = wild(helper, -4.5, 6.5), two = wild(helper, 4.5, 6.5); // the barrier at the origin would block their view
         await(helper, 180, "a feud", state(helper, one), () -> one.getFirst().getTribe() != null && two.getFirst().getTribe() != null
                 && !one.getFirst().getTribe().enemies().isEmpty() && !two.getFirst().getTribe().enemies().isEmpty(), () -> {
             two.forEach(KoboldEntity::discard);

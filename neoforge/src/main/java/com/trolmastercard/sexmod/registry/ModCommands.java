@@ -2,6 +2,7 @@ package com.trolmastercard.sexmod.registry;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import com.trolmastercard.sexmod.custom.GirlEditing;
 import com.trolmastercard.sexmod.entity.GoblinEntity;
 import com.trolmastercard.sexmod.form.FormScenes;
 import net.minecraft.ChatFormatting;
@@ -16,16 +17,23 @@ import java.util.Comparator;
 
 /** 1.12.2's commands, and the answers to scene requests. */
 public final class ModCommands {
-    public static final String LOCATE_LAIR = "locatenearestgoblinlair";
+    public static final String LOCATE_LAIR = "locatenearestgoblinlair", SET_MODEL_CODE = "setmodelcode";
 
     private ModCommands() {
     }
 
     static void register(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal(LOCATE_LAIR).executes(context -> locateLair(context.getSource())));
+        event.getDispatcher().register(setModelCode());
         event.getDispatcher().register(Commands.literal(FormScenes.COMMAND)
                 .then(answer("accept", true)).then(answer("decline", false))
                 .then(Commands.literal("requests").then(requests("on", true)).then(requests("off", false))));
+    }
+
+    /** Gives the girl the player looks at, or their own form, the design of a model code. Same rules as the wand. */
+    private static LiteralArgumentBuilder<CommandSourceStack> setModelCode() {
+        return Commands.literal(SET_MODEL_CODE).then(Commands.argument("code", StringArgumentType.greedyString())
+                .executes(context -> GirlEditing.editLookedAt(context.getSource().getPlayerOrException(), StringArgumentType.getString(context, "code")) ? 1 : 0));
     }
 
     /** What the buttons of a scene request run ({@link FormScenes}). */

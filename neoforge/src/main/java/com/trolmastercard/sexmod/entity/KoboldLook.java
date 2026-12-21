@@ -1,7 +1,10 @@
 package com.trolmastercard.sexmod.entity;
 
+import com.trolmastercard.sexmod.custom.LookField;
 import net.minecraft.ChatFormatting;
 import net.minecraft.util.RandomSource;
+
+import java.util.List;
 
 /**
  * How one kobold looks, packed into {@link BaseGirlEntity#DATA_VARIANT} (1.12.2's "DNA" string). The
@@ -36,6 +39,11 @@ public record KoboldLook(int body, int eyes, int hornsUp, int hornsDown, int eye
 
     private static final Color[] COLORS = Color.values();
     public static final int COLOR_COUNT = COLORS.length, MAX_SIZE = 15;
+
+    /** What the girl wand's editor offers, as laid out in {@link #pack32}; the first two only for a player's own form. */
+    public static final List<LookField> FIELDS = List.of(new LookField("body", 0, 4, COLOR_COUNT), new LookField("size", 22, 4, MAX_SIZE + 1),
+            new LookField("eyes", 4, 4, COLOR_COUNT), new LookField("horns_up", 8, 3, 8), new LookField("horns_down", 11, 2, 3),
+            new LookField("eye_size", 13, 3, 8), new LookField("arm_freckles", 16, 2, 3), new LookField("hip_freckles", 18, 2, 3), new LookField("pack", 20, 2, 4));
 
     public static KoboldLook random(RandomSource random) {
         return new KoboldLook(random.nextInt(COLOR_COUNT), random.nextInt(COLOR_COUNT), random.nextInt(8), random.nextInt(3), random.nextInt(8),

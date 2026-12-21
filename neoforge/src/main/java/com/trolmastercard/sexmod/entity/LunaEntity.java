@@ -153,6 +153,11 @@ public class LunaEntity extends BaseGirlEntity {
         return stack.getItem() instanceof FishingRodItem;
     }
 
+    @Override
+    protected ItemStack startingWeapon() {
+        return new ItemStack(Items.IRON_AXE);
+    }
+
     public ItemStack getRod() {
         return this.entityData.get(DATA_ROD);
     }

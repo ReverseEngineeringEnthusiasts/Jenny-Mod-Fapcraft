@@ -140,6 +140,7 @@ public final class FormScenes {
         PlayerForms.state(owner).changeTicks = -1;
         PlayerForms.update(owner, form.withChanging(false));
         girl.playForm(owner, form.dressed());
+        girl.applyDesign(form.design());
         owner.level().addFreshEntity(girl);
         girl.startFormScene(partner, scene);
     }

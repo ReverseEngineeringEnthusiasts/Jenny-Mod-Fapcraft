@@ -69,6 +69,7 @@ public final class ModGameTests {
         WorldGameTests.addAll();
         JennyGameTests.addAll();
         FormGameTests.addAll();
+        WandGameTests.addAll();
     }
 
     private ModGameTests() {

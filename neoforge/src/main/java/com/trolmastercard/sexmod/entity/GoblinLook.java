@@ -1,6 +1,9 @@
 package com.trolmastercard.sexmod.entity;
 
+import com.trolmastercard.sexmod.custom.LookField;
 import net.minecraft.util.RandomSource;
+
+import java.util.List;
 
 /**
  * How one goblin looks, packed into {@link BaseGirlEntity#DATA_VARIANT} (1.12.2 kept it as a string
@@ -12,6 +15,11 @@ public record GoblinLook(int ears, int earLeft, int earRight, int trinketsLeft, 
             rgb(63, 35, 34), rgb(247, 102, 109), rgb(241, 69, 49), rgb(75, 143, 106)};
     private static final int[] SKIN = {rgb(213, 239, 150), rgb(189, 165, 91), rgb(160, 183, 135), rgb(234, 176, 102), rgb(187, 203, 252)};
     private static final int[] EYES = {rgb(255, 0, 0), rgb(132, 30, 156), rgb(243, 247, 0), rgb(105, 60, 9), rgb(0, 206, 217), rgb(0, 0, 255)};
+
+    /** What the girl wand's editor offers, as laid out in {@link #pack}. */
+    public static final List<LookField> FIELDS = List.of(new LookField("ears", 0, 2, 4), new LookField("ear_left", 2, 2, 3), new LookField("ear_right", 4, 2, 3),
+            new LookField("rings_left", 6, 4, 16), new LookField("rings_right", 10, 4, 16), new LookField("hair", 14, 3, 6),
+            new LookField("hair_color", 17, 3, HAIR.length), new LookField("skin", 20, 3, SKIN.length), new LookField("eyes", 23, 3, EYES.length));
 
     private static int rgb(int r, int g, int b) {
         return 0xFF000000 | r << 16 | g << 8 | b;

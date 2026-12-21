@@ -330,7 +330,7 @@ The tribe systems themselves (tribe egg, leader, mining and building tasks, comb
 chests, the Dragon Staff) are not sexual and are portable.
 
 **What the port does.** Kobolds always wear leather that never drops, `KoboldLayer` never draws what
-it covers, there is no chest-size gene, and there is no egg item. The nude model, the egg's files,
+it covers, there is no chest-size gene, and there is no egg item. The nude model, the egg's files
 and the animations `anal*`, `blowjob*`, `mating_press*` and `paymentBackpack` are not
 in the jar, and the scene icons are wiped from `textures/gui/command.png`. The insults in 1.12.2's
 `TOXIC_LINES` are not ported either.
@@ -339,6 +339,13 @@ in the jar, and the scene icons are wiped from `textures/gui/command.png`. The i
 actions `MATING_PRESS_START/SOFT/HARD/CUM`, cue `renderEgg`, `isRenderEgg`),
 `KoboldEggEntity.java` (`HATCH_TIME`, `spawnHatchExplosion`, `hatchEgg`), `KoboldEggItem`,
 `KoboldManager.addTribeMember`; docs `docs/characters/kobold.md`, `docs/systems/tribe-system.md`.
+
+## Custom parts: not on goblins and kobolds
+
+1.12.2 put any custom model on any girl. The port takes parts from resource packs and cannot know what a
+pack adds, so goblins and kobolds, who have no sexual content here, wear none (`wearsParts()`). The girl
+wand changes their hair, ears, horns and colours only. `/models`, the in-game downloader of a third-party
+model archive, is not ported.
 
 ## Assets
 

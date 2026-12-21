@@ -1,5 +1,6 @@
 package com.trolmastercard.sexmod.registry;
 
+import com.trolmastercard.sexmod.item.GirlWandItem;
 import com.trolmastercard.sexmod.Fapcraft;
 import com.trolmastercard.sexmod.item.AlliesLampItem;
 import com.trolmastercard.sexmod.item.DragonStaffItem;
@@ -45,6 +46,8 @@ public final class ModItems {
     public static final DeferredItem<TribeEggItem> TRIBE_EGG = ITEMS.registerItem("tribe_egg", TribeEggItem::new);
     public static final DeferredItem<DragonStaffItem> DRAGON_STAFF = ITEMS.registerItem("dragon_staff", DragonStaffItem::new);
 
+    public static final DeferredItem<GirlWandItem> GIRL_WAND = ITEMS.registerItem("girl_wand", GirlWandItem::new);
+
     private ModItems() {
     }
 
@@ -64,6 +67,7 @@ public final class ModItems {
             event.accept(new ItemStack(ALLIES_LAMP.get()));
             event.accept(new ItemStack(GALATH_COIN.get()));
             event.accept(new ItemStack(DRAGON_STAFF.get()));
+            event.accept(new ItemStack(GIRL_WAND.get()));
         }
     }
 }

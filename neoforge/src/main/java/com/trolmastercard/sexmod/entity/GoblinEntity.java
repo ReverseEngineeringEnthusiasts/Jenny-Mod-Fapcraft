@@ -3,6 +3,7 @@ package com.trolmastercard.sexmod.entity;
 import com.geckolib.animatable.manager.AnimatableManager;
 import com.geckolib.animation.AnimationController;
 import com.geckolib.animation.RawAnimation;
+import com.trolmastercard.sexmod.custom.GirlDesign;
 import com.trolmastercard.sexmod.registry.ModEntities;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
@@ -160,6 +161,21 @@ public class GoblinEntity extends BaseGirlEntity {
 
     private void setRole(Role role) {
         this.entityData.set(DATA_ROLE, role.ordinal());
+    }
+
+    @Override
+    public boolean wearsParts() {
+        return false;
+    }
+
+    @Override
+    public GirlDesign getDesign() {
+        return new GirlDesign(this.getLook().pack(), List.of());
+    }
+
+    @Override
+    public void applyDesign(GirlDesign design) {
+        this.entityData.set(DATA_VARIANT, GoblinLook.unpack(design.look()).pack());
     }
 
     public GoblinLook getLook() {

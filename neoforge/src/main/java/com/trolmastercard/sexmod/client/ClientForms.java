@@ -172,7 +172,9 @@ public final class ClientForms {
         data.set(BaseGirlEntity.DATA_ATTACK_MODE, held.isEmpty() ? 0 : bow ? 2 : 1);
         data.set(BaseGirlEntity.DATA_DRESSED, form.dressed());
         if (body.type.hasLook()) {
-            data.set(BaseGirlEntity.DATA_VARIANT, form.look());
+            data.set(BaseGirlEntity.DATA_VARIANT, form.look()); // free of the tribe's limits, unlike applyDesign
+        } else {
+            girl.applyDesign(form.design());
         }
         if (player.swinging && !body.swinging) {
             body.swing = SWING_TICKS;

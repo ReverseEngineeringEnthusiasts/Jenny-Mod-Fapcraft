@@ -1,5 +1,8 @@
 package com.trolmastercard.sexmod.client;
 
+import com.trolmastercard.sexmod.item.GirlWandItem;
+import com.trolmastercard.sexmod.client.screen.GirlEditorScreen;
+import com.trolmastercard.sexmod.client.render.PointsAtGirl;
 import com.trolmastercard.sexmod.Fapcraft;
 import com.trolmastercard.sexmod.client.render.ArmorBones;
 import com.trolmastercard.sexmod.client.render.GirlGeoModel;
@@ -36,10 +39,13 @@ import com.geckolib.animatable.client.GeoRenderProvider;
 import com.geckolib.renderer.GeoItemRenderer;
 import com.trolmastercard.sexmod.registry.ModMenus;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterConditionalItemModelPropertyEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 
 /** Client entry point: renderers, the action menu hook and the client side of scenes. */
@@ -55,6 +61,14 @@ public final class FapcraftClient {
         DragonStaffItem.renderProvider = itemRenderer(StaffGeoModel::new, StaffCrystalLayer::new);
         modBus.addListener((RegisterClientPayloadHandlersEvent event) -> event.register(OpenFormPickerPayload.TYPE, (payload, context) -> ClientForms.openPicker()));
         ClientForms.register();
+        modBus.addListener(GirlParts::register);
+        modBus.addListener((RegisterConditionalItemModelPropertyEvent event) ->
+                event.register(Identifier.fromNamespaceAndPath(Fapcraft.MOD_ID, "points_at_girl"), PointsAtGirl.MAP_CODEC));
+        GirlWandItem.openEditor = target -> Minecraft.getInstance().setScreen(new GirlEditorScreen(target));
+        GirlWandItem.copyCode = girl -> {
+            Minecraft.getInstance().keyboardHandler.setClipboard(girl.getDesign().code());
+            Minecraft.getInstance().player.sendOverlayMessage(Component.translatable("message.sexmod.code_copied"));
+        };
         ClientScene.register(modBus);
         BaseGirlEntity.openActionScreen = girl -> Minecraft.getInstance().setScreen(new GirlActionScreen(girl));
         AlliesLampItem.renderProvider = itemRenderer(LampGeoModel::new);

@@ -169,6 +169,10 @@ abstract class MigrateLegacyAssets extends DefaultTask {
             }
         }
         fs.copy { from(new File(src, 'textures')); exclude '**/*.txt'; exclude excludedFiles; into(new File(base, 'textures')) }
+        // Item textures only load from textures/item now.
+        ['wand': 'girl_wand', 'wand_active': 'girl_wand_active'].each { from1122, to ->
+            fs.copy { from(new File(src, "textures/items/wand/${from1122}.png")); into(new File(base, 'textures/item')); rename { "${to}.png" } }
+        }
         // The lower half of the command wheel's icons belongs to scenes that are not ported.
         File wheel = new File(base, 'textures/gui/command.png')
         def icons = javax.imageio.ImageIO.read(wheel)

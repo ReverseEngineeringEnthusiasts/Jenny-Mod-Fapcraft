@@ -68,6 +68,15 @@ public enum FormType implements StringRepresentable {
         };
     }
 
+    /** {@code look} as it is stored: any int a client sends becomes a look the game could have rolled. */
+    public int validLook(int look) {
+        return switch (this) {
+            case KOBOLD -> KoboldLook.unpack(look).pack32();
+            case GOBLIN -> GoblinLook.unpack(look).pack();
+            default -> 0;
+        };
+    }
+
     /** Goblins and kobolds never undress; the rest of the exclusions have nothing to take off either. */
     public boolean undresses() {
         return !this.scenes.isEmpty();

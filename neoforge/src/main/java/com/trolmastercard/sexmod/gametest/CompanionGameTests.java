@@ -36,6 +36,7 @@ final class CompanionGameTests {
         test("equipment_menu_is_master_only", 20, CompanionGameTests::equipmentMenuIsMasterOnly);
         test("equipment_slot_rules", 20, CompanionGameTests::equipmentSlotRules);
         test("set_home_then_go_home", 200, CompanionGameTests::setHomeThenGoHome);
+        test("starting_weapons", 20, CompanionGameTests::startingWeapons);
         test("downed_instead_of_death", 20, CompanionGameTests::downedInsteadOfDeath);
         test("ownerless_girl_dies", 20, CompanionGameTests::ownerlessGirlDies);
         test("revive_on_full_heal", 20, CompanionGameTests::reviveOnFullHeal);
@@ -279,6 +280,22 @@ final class CompanionGameTests {
         helper.assertTrue(jenny.getCurrentAction() == Action.STRIP, "her master can still ask for scenes");
         helper.assertTrue(master.getUUID().equals(jenny.getMaster()), "and she keeps following them");
         done(helper, master);
+    }
+
+    private static void startingWeapons(GameTestHelper helper) {
+        for (var type : java.util.List.of(ModEntities.JENNY.get(), ModEntities.LUNA.get(), ModEntities.SLIME_GIRL.get(), ModEntities.GOBLIN.get())) {
+            BaseGirlEntity girl = type.spawn(helper.getLevel(), helper.absolutePos(new net.minecraft.core.BlockPos(0, 2, 2)), net.minecraft.world.entity.EntitySpawnReason.SPAWN_ITEM_USE);
+            ItemStack weapon = girl.getItemBySlot(EquipmentSlot.MAINHAND), bow = girl.getItemBySlot(EquipmentSlot.OFFHAND);
+            if (type == ModEntities.JENNY.get()) {
+                helper.assertTrue(weapon.is(Items.IRON_SWORD) && bow.is(Items.BOW), "Jenny has a sword and a bow");
+            } else if (type == ModEntities.LUNA.get()) {
+                helper.assertTrue(weapon.is(Items.IRON_AXE) && bow.is(Items.BOW), "Luna has an axe");
+            } else {
+                helper.assertTrue(weapon.isEmpty() && bow.isEmpty(), "girls without the equipment menu have nothing");
+            }
+            girl.discard();
+        }
+        helper.succeed();
     }
 
     private static void companionFightsForMaster(GameTestHelper helper) {

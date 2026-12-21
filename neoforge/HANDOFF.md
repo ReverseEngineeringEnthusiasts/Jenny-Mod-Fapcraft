@@ -1,11 +1,11 @@
 # Handoff: where the port stands and how to continue
 
-Last updated: 2026-12-21, after the gaps milestone.
+Last updated: 2026-12-21, after the last milestone (girl wand, custom parts, guide book).
 
 ## State
 
 - Branch `claude/great-cori-m3qb8z`.
-- `./gradlew build runGameTestServer` reports "All 126 required tests passed" (125 mod GameTests +
+- `./gradlew build runGameTestServer` reports "All 136 required tests passed" (135 mod GameTests +
   1 external).
 - Ported girls: Jenny, Ellie, Bia, the slime girl (`sexmod:slime_girl`), Bee (`sexmod:bee`),
   Luna (`sexmod:luna`). Each has a spawn egg in the Spawn Eggs tab. Allie (`sexmod:allie`) is
@@ -18,7 +18,8 @@ Last updated: 2026-12-21, after the gaps milestone.
 - Galath (`sexmod:galath`) is a wild boss with a coin and no scenes.
 - Goblins (`sexmod:goblin`): theft, chase, carrying, throwing, the queen and her lair. No scenes.
 - Kobolds (`sexmod:kobold`): tribes, the Dragon Staff, work, fights, camps and beds. No scenes, no eggs.
-- Not started: everything under "What is left" below.
+- Every milestone is done. What remains are the open points at the end of this file, above all real
+  play: a multiplayer server, sounds and a generated world.
 
 ## Decisions made (December 2026)
 
@@ -54,15 +55,16 @@ Content rule: port only scenes the player picks from a menu, between willing adu
 stop. Leave out everything `CONTENT-EXCLUSIONS.md` excludes. Record anything new you leave out or redesign in
 `CONTENT-EXCLUSIONS.md`.
 
-What is left, in this order, one commit per milestone, with GameTests and a preview of each new
-character:
+The milestones, all done:
 
 1. **Goblins**: done.
 2. **Kobold tribes**: done.
 3. **World**: done.
 4. **Gaps**: done.
 5. **Player forms** and the horny potion: done.
-6. **Custom models**, the girl wand and the guide book.
+6. **Girl wand**, custom parts from resource packs and the guide book: done.
+
+Work on the "Known open points" below, or on what the user asks for.
 
 Commit on the designated branch with the required trailer, and push. Open a pull request only
 when asked.
@@ -77,8 +79,7 @@ when asked.
   preview (deepthroat 180/30, reverse cowgirl now 180/20); the shrink speed (0.03 per tick;
   1.12.2 shrank 0.01 per frame) was not. 1.12.2 used a wish even when she panicked over sand; the port does the same.
 
-- Luna: Her default iron axe
-  is not given either (no port girl gets 1.12.2's starting weapon yet). Her `turnPartner(180, 0)`
+- Luna: her `turnPartner(180, 0)`
   for the sitting scene follows 1.12.2's yaw; the pitch 0 looked right in the preview.
 
 - Girl houses were built in tests and the preview, and their places were searched with the real
@@ -95,5 +96,7 @@ when asked.
   slime girl.
 - The slime girl's doggy keeps 1.12.2's pitch 60; the partner's own shoulders fill much of the
   first-person view at that angle.
+- Allie and Galath are created anew each time they are called, so custom parts put on them are gone after
+  they leave.
 - Player forms were only tried with mock players and one real client.
 - There is no CI for the port, and nothing has run on a multiplayer server.

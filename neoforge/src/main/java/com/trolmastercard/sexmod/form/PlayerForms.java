@@ -1,5 +1,6 @@
 package com.trolmastercard.sexmod.form;
 
+import com.trolmastercard.sexmod.custom.GirlDesign;
 import com.trolmastercard.sexmod.Fapcraft;
 import com.trolmastercard.sexmod.ModConfig;
 import com.trolmastercard.sexmod.network.OpenFormPickerPayload;
@@ -17,6 +18,8 @@ import net.neoforged.neoforge.event.entity.EntityEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.jspecify.annotations.Nullable;
+
+import java.util.List;
 
 /**
  * Players transformed into one of the girls. The horny potion lets a player pick a form once; the
@@ -74,7 +77,7 @@ public final class PlayerForms {
         if (type == null) {
             player.removeData(ModAttachments.FORM);
         } else {
-            player.setData(ModAttachments.FORM, new PlayerForm(type, true, false, type.randomLook(player.getRandom())));
+            player.setData(ModAttachments.FORM, new PlayerForm(type, true, false, type.randomLook(player.getRandom()), List.of()));
         }
         player.refreshDimensions();
         updateFlight(player);
@@ -82,6 +85,14 @@ public final class PlayerForms {
 
     static void update(ServerPlayer player, PlayerForm form) {
         player.setData(ModAttachments.FORM, form);
+    }
+
+    /** The girl wand's editor; {@code custom.GirlEditing} has checked the request. */
+    public static void redesign(ServerPlayer player, GirlDesign design) {
+        PlayerForm form = get(player);
+        if (form != null) {
+            update(player, form.withDesign(design));
+        }
     }
 
     /** The player asks to undress or dress. */

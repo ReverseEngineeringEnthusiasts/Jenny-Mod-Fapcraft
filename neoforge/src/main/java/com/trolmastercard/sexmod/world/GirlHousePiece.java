@@ -84,6 +84,7 @@ public class GirlHousePiece extends TemplateStructurePiece {
             entity.setYHeadRot(entity.getYRot());
             entity.setYBodyRot(entity.getYRot());
             entity.setHome(BlockPos.containing(spot));
+            entity.finalizeSpawn(level, level.getCurrentDifficultyAt(entity.blockPosition()), EntitySpawnReason.STRUCTURE, null);
             level.addFreshEntityWithPassengers(entity);
         }
     }

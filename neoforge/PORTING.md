@@ -329,6 +329,19 @@ animation (not ported: 1.12.2 faked the item use count), the run animation thres
      the agreed scene starts.
    - Mock players are not ticked by the server: GameTests call `player.doTick()`.
    - Preview with `-Psexmod.devScene=form-tour`.
-5. The girl wand and custom models (`docs/systems/custom-models.md`), and the guide book.
+5. The girl wand, custom parts and the guide book: done.
+   - `custom.GirlDesign` is what the wand edits and the model code. `custom.GirlEditing` checks the wand,
+     distance, owner and scene on the server; the editor (`GirlEditorScreen`) works on a copy and sends
+     one `EditGirlPayload`.
+   - Girls keep part ids only (`DATA_PARTS`, `PlayerForm.parts`). `client.GirlParts` reads the definitions
+     from resource packs, `PartsLayer` draws them. Format: `CUSTOM-PARTS.md`.
+   - `isCreative()` is always true for GameTest's mock players; `hasInfiniteMaterials()` follows their game mode.
+   - Replaced by resource packs: `sexmod/custom_models`, `/reloadcustommodels` (F3+T), files sent by a
+     server and `/whitelistserver` (vanilla server packs ask first), the reskin browser. Not ported: `/models`,
+     which downloaded a third-party archive, and `sexmod/player_skin` (the partner body uses the player's own skin).
+   - `GuideBook.VERSION` hands the book out again when raised; its pages are `guide.sexmod.<n>`.
+   - Preview with `-Psexmod.devScene=wand-tour`, after `cp -r examples/girl-parts run/resourcepacks/`.
+
+Nothing on this list is left. `HANDOFF.md` has the known open points.
 
 Keep the `README.md` status sections and this file current at each milestone.

@@ -34,6 +34,7 @@ public class GirlRenderer<T extends BaseGirlEntity> extends GeoEntityRenderer<T,
         this.withRenderLayer((com.geckolib.renderer.layer.GeoRenderLayer) new WeaponLayer(context, (com.geckolib.renderer.base.GeoRenderer) this));
         this.withRenderLayer((com.geckolib.renderer.layer.GeoRenderLayer) new PartnerBodyLayer((com.geckolib.renderer.base.GeoRenderer) this));
         this.withRenderLayer((com.geckolib.renderer.layer.GeoRenderLayer) new HiddenBonesLayer((com.geckolib.renderer.base.GeoRenderer) this));
+        this.withRenderLayer((com.geckolib.renderer.layer.GeoRenderLayer) new PartsLayer((com.geckolib.renderer.base.GeoRenderer) this));
         this.withRenderLayer((com.geckolib.renderer.layer.GeoRenderLayer) new ScaleLayer((com.geckolib.renderer.base.GeoRenderer) this));
     }
 

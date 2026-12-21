@@ -4,6 +4,7 @@ import com.geckolib.animatable.GeoEntity;
 import com.geckolib.animatable.instance.AnimatableInstanceCache;
 import com.geckolib.animation.AnimationController;
 import com.geckolib.util.GeckoLibUtil;
+import com.trolmastercard.sexmod.custom.GirlDesign;
 import com.trolmastercard.sexmod.form.PlayerForms;
 import com.trolmastercard.sexmod.menu.GirlEquipmentMenu;
 import com.trolmastercard.sexmod.registry.ModSounds;
@@ -43,6 +44,10 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -184,6 +189,22 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         return true;
     }
 
+    /** What a new companion has in hand, next to her bow. */
+    protected ItemStack startingWeapon() {
+        return new ItemStack(Items.IRON_SWORD);
+    }
+
+    /** 1.12.2's starting weapons, once: it filled the empty slots again on every load. */
+    @Override
+    public @Nullable SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason reason, @Nullable SpawnGroupData group) {
+        SpawnGroupData data = super.finalizeSpawn(level, difficulty, reason, group);
+        if (this.isCompanionType() && this.hasEquipment()) {
+            this.setItemSlot(GirlEquipment.WEAPON.slot, this.startingWeapon());
+            this.setItemSlot(GirlEquipment.BOW.slot, new ItemStack(Items.BOW));
+        }
+        return data;
+    }
+
     /** Whether lethal damage knocks her down instead when she has a master. */
     protected boolean canBeDowned() {
         return true;
@@ -237,6 +258,42 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         builder.define(DATA_ATTACK_COUNT, 0);
         builder.define(DATA_HOME, Optional.empty());
         builder.define(DATA_PLAYED_BY, -1);
+        builder.define(DATA_PARTS, "");
+    }
+
+    // ------------------------------------------------------------------ design (the girl wand)
+
+    /** Ids of the custom parts she wears, comma-separated ({@link GirlDesign}). */
+    private static final EntityDataAccessor<String> DATA_PARTS = SynchedEntityData.defineId(BaseGirlEntity.class, EntityDataSerializers.STRING);
+    private String shownParts = "";
+    private List<Identifier> parts = List.of();
+
+    public List<Identifier> getWornParts() {
+        String synced = this.entityData.get(DATA_PARTS);
+        if (!synced.equals(this.shownParts)) {
+            List<Identifier> parsed = GirlDesign.parseParts(synced);
+            this.parts = parsed == null ? List.of() : parsed;
+            this.shownParts = synced;
+        }
+        return this.parts;
+    }
+
+    private void setParts(List<Identifier> parts) {
+        this.entityData.set(DATA_PARTS, new GirlDesign(0, this.wearsParts() ? parts : List.of()).partList());
+    }
+
+    /** Whether resource pack parts go on her. Nobody checks what a pack adds, so goblins and kobolds take none. */
+    public boolean wearsParts() {
+        return true;
+    }
+
+    public GirlDesign getDesign() {
+        return new GirlDesign(0, this.getWornParts());
+    }
+
+    /** SERVER, or the client on a girl that is only shown in a screen. */
+    public void applyDesign(GirlDesign design) {
+        this.setParts(design.parts());
     }
 
     public String getSceneId() {
@@ -1255,6 +1312,7 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
             output.putString("HomeDimension", this.homeDimension.identifier().toString());
         }
         output.putBoolean("Downed", this.isDowned());
+        output.putString("Parts", this.entityData.get(DATA_PARTS));
     }
 
     @Override
@@ -1267,6 +1325,8 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
                 .map(Identifier::tryParse)
                 .map(id -> ResourceKey.create(Registries.DIMENSION, id))
                 .orElse(this.getHome().isPresent() ? Level.OVERWORLD : null);
+        List<Identifier> parts = GirlDesign.parseParts(input.getStringOr("Parts", ""));
+        this.setParts(parts == null ? List.of() : parts);
         if (input.getBooleanOr("Downed", false) && this.getMaster() != null) {
             this.entityData.set(DATA_ACTION, Action.DOWNED.ordinal()); // the one action that is saved
         }

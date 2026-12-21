@@ -56,7 +56,8 @@ player UUIDs, item stacks or positions for the server to apply. Here:
   `...Done`) from the animation JSON in the jar, and `BaseGirlEntity.tick()` advances the
   scene. The animations stay the single source of truth for timing.
 - **Clients only ask.** `RequestGirlActionPayload` (an option id) and `SceneInputPayload`
-  (faster, finish, leave) are the only server-bound packets. Handlers take the player from
+  (faster, finish, leave) run the scenes; the staff, form and wand packets carry ids too
+  (`network/ModNetwork`). Handlers take the player from
   the connection and check the distance. The girl then checks her owner, whether she is
   busy, and whether she actually offers that option, and the server takes the price from
   the player's inventory itself, all or nothing.
@@ -83,7 +84,7 @@ At a glance (December 2026):
 | Manglelie, forced scenes, horny potion on NPC girls | Not ported on purpose |
 | World | Done: girl houses, goblin lairs, kobold tribes, natural spawns, `config/sexmod-common.toml`, monsters that hunt owned kobolds |
 | Horny potion, player forms | Done: brewed, one pick per potion, scenes between two players only after both agree |
-| Girl wand, custom models, guide book | Not started |
+| Girl wand, custom parts, guide book | Done: parts and skins are resource packs, see [`CUSTOM-PARTS.md`](CUSTOM-PARTS.md) |
 
 Size (before Bia, slime girl and Bee): the port was 43 Java files (about 6,000 lines) against 351 files (about 69,000 lines) of
 decompiled 1.12.2 code. About 47 1.12.2 packets, many of them trusting the client, are
@@ -179,10 +180,16 @@ Ported:
   show where everyone is. A claimed tribe works only when everyone has a bed, sleeps in those beds,
   puts what it digs up into the marked chests, defends itself and dies for good. `sexmod:tribe_egg`
   spawns a wild tribe.
+- Girl wand (`sexmod:girl_wand`, gold ingot and two sticks): used on a girl nobody else owns, or in the
+  air by a transformed player, it opens an editor with a preview. Goblins and kobolds get another look;
+  the other girls wear custom parts from resource packs ([`CUSTOM-PARTS.md`](CUSTOM-PARTS.md), example in
+  `examples/girl-parts`). Hitting a girl with it copies her model code, `/setmodelcode` applies one.
+- Guide book: every player gets it once per world (`guideBook` in the config).
+- Jenny, Ellie and Bia start with an iron sword and a bow, Luna with an iron axe and a bow.
 - Drops: Jenny, Ellie, Bia and the slime girl drop what they did in 1.12.2; Galath drops leather
   (she had no loot table).
 - Tests: `SceneTimingsTest`, `LegacyGeckoAssetsTest` (GeckoLib 5 bakes Jenny's and Ellie's
-  files) and 112 GameTests covering scene flow, hijacking by other players, range, unknown options,
+  files) and 135 mod GameTests covering scene flow, hijacking by other players, range, unknown options,
   owners, prices, the sneak/jump loop rules, every companion command and its refusals, the
   equipment slot rules, downed/revive, regeneration and a fight, and Ellie's options by
   outfit, the carry loop and its variants, dress up, refusals during a scene, no bed, and both
@@ -194,7 +201,7 @@ Ported:
   only, only then), the rich wish, both scenes, sending her away and the sand panic; Jenny's
   doggy with and without a bed; Galath's refusals while wild, her sword, balls, guards and knock-out,
   giving in and making peace, killing her, the coin's owner rules, flying and boosting; goblin theft, catching, carrying, throwing, tribute and lair; kobold claims, staff orders and refusals, felling, digging and storing, following, fights, sleep and camps; chest loot
-  and drops.
+  and drops; the girl wand's edits, refusals and bad codes; the guide book.
 
 Checked by hand: a dev client under Xvfb (software GL) ran the blowjob scene; screenshots
 show the rig, partner skin, hidden real body, first-person view and HUD as intended. The
@@ -245,12 +252,16 @@ lamp in hand, her rich wish and her shrinking, Bia's head pat, and the slime gir
   in first person, the picker, and a head pat between two players seen from both sides. Not checked:
   two real clients, the other scenes between players, the strip animation on a player.
 
+- Girl wand, `-Psexmod.devScene=wand-tour` (`WandPreview`, with `examples/girl-parts` copied to
+  `run/resourcepacks`): both example parts on four girls and on a player's form, the wand, the editor for
+  a girl, a goblin and a kobold, every page of the book. Not checked: a real 1.12.2 part, the editor's
+  buttons by mouse, a server resource pack.
+
 Not ported yet, or known problems:
 - Nothing has run on a multiplayer server with real clients yet; the GameTests use mock
   players. There is no CI for the port, so build and test it by hand before merging.
 - Player skin tinting is approximated: the rig parts that sampled the skin's unused corner
   use the mod's skin and blush tones from `textures/entity/partner_tint.png`.
-- The girl wand, custom models and the guide book.
 
 Left out on purpose: `CONTENT-EXCLUSIONS.md` lists the 1.12.2 content the port does not carry
 over (forced or non-consensual scenes, Manglelie, the horny potion used on NPC girls) and the

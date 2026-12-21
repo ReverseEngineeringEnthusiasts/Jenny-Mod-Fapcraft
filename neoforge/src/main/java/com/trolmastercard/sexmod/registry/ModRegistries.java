@@ -1,5 +1,7 @@
 package com.trolmastercard.sexmod.registry;
 
+import com.trolmastercard.sexmod.custom.GuideBook;
+import com.trolmastercard.sexmod.custom.GirlEditing;
 import com.trolmastercard.sexmod.entity.LunaEntity;
 import com.trolmastercard.sexmod.form.PlayerForms;
 import com.trolmastercard.sexmod.network.ModNetwork;
@@ -32,6 +34,8 @@ public final class ModRegistries {
         NeoForge.EVENT_BUS.addListener(ModEffects::registerBrewing);
         PlayerForms.register(NeoForge.EVENT_BUS);
         Tribes.register(NeoForge.EVENT_BUS);
+        GirlEditing.register(NeoForge.EVENT_BUS);
+        NeoForge.EVENT_BUS.addListener(GuideBook::onLogin);
         NeoForge.EVENT_BUS.addListener(LunaEntity::onEntityJoinLevel);
         modBus.addListener(NaturalSpawns::registerPlacements);
         NeoForge.EVENT_BUS.addListener(NaturalSpawns::onFinalizeSpawn);

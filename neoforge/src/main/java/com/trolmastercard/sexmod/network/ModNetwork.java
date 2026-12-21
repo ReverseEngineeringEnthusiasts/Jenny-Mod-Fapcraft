@@ -1,5 +1,6 @@
 package com.trolmastercard.sexmod.network;
 
+import com.trolmastercard.sexmod.custom.GirlEditing;
 import com.trolmastercard.sexmod.entity.BaseGirlEntity;
 import com.trolmastercard.sexmod.form.FormScenes;
 import com.trolmastercard.sexmod.form.PlayerForms;
@@ -39,6 +40,7 @@ public final class ModNetwork {
         registrar.playToServer(StaffCommandPayload.TYPE, StaffCommandPayload.STREAM_CODEC, ModNetwork::onStaffCommand);
         registrar.playToServer(PickFormPayload.TYPE, PickFormPayload.STREAM_CODEC, ModNetwork::onPickForm);
         registrar.playToServer(FormActionPayload.TYPE, FormActionPayload.STREAM_CODEC, ModNetwork::onFormAction);
+        registrar.playToServer(EditGirlPayload.TYPE, EditGirlPayload.STREAM_CODEC, ModNetwork::onEditGirl);
         registrar.playToClient(OpenFormPickerPayload.TYPE, OpenFormPickerPayload.STREAM_CODEC); // handled in FapcraftClient
         registrar.playToClient(TribeInfoPayload.TYPE, TribeInfoPayload.STREAM_CODEC); // handled in FapcraftClient
     }
@@ -90,6 +92,12 @@ public final class ModNetwork {
             }
         } else if (FormActionPayload.CLOTHES.equals(payload.option())) {
             PlayerForms.changeClothes(player);
+        }
+    }
+
+    private static void onEditGirl(EditGirlPayload payload, IPayloadContext context) {
+        if (context.player() instanceof ServerPlayer player) {
+            GirlEditing.edit(player, payload.entityId(), payload.code());
         }
     }
 

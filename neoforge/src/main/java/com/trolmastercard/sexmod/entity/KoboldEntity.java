@@ -3,6 +3,7 @@ package com.trolmastercard.sexmod.entity;
 import com.geckolib.animatable.manager.AnimatableManager;
 import com.geckolib.animation.AnimationController;
 import com.geckolib.animation.RawAnimation;
+import com.trolmastercard.sexmod.custom.GirlDesign;
 import com.trolmastercard.sexmod.item.DragonStaffItem;
 import com.trolmastercard.sexmod.registry.ModSounds;
 import com.trolmastercard.sexmod.tribe.Tribe;
@@ -212,6 +213,23 @@ public class KoboldEntity extends BaseGirlEntity {
 
     public boolean isFollowing() {
         return this.flag(FOLLOWING);
+    }
+
+    @Override
+    public boolean wearsParts() {
+        return false;
+    }
+
+    @Override
+    public GirlDesign getDesign() {
+        return new GirlDesign(this.getLook().pack32(), List.of());
+    }
+
+    /** Her colour is her tribe's and her size shows her rank, so both stay. */
+    @Override
+    public void applyDesign(GirlDesign design) {
+        KoboldLook look = this.getLook();
+        this.entityData.set(DATA_VARIANT, KoboldLook.unpack(design.look()).withBody(look.body()).withSize(look.size()).pack32());
     }
 
     public KoboldLook getLook() {

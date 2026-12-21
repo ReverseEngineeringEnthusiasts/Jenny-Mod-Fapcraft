@@ -16,6 +16,10 @@ public final class ModConfig {
             .comment("Whether players transformed into a bee, Allie or Galath can fly.")
             .define("playerFormFlying", true);
 
+    public static final ModConfigSpec.BooleanValue GUIDE_BOOK = BUILDER
+            .comment("Whether every player gets the guide book once per world.")
+            .define("guideBook", true);
+
     static final ModConfigSpec SPEC = BUILDER.build();
 
     private ModConfig() {
