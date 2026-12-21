@@ -1,0 +1,14 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 481516234,
+    "spacing": 24,
+    "separation": 12
+  },
+  "structures": [
+    {
+      "structure": "sexmod:jenny_house",
+      "weight": 1
+    }
+  ]
+}

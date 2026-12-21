@@ -21,6 +21,7 @@ public final class Fapcraft {
 
     public Fapcraft(IEventBus modBus, ModContainer container) {
         printBanner(container.getModInfo().getVersion().toString());
+        container.registerConfig(net.neoforged.fml.config.ModConfig.Type.COMMON, ModConfig.SPEC);
         ModRegistries.register(modBus);
         ModGameTests.register(modBus);
     }

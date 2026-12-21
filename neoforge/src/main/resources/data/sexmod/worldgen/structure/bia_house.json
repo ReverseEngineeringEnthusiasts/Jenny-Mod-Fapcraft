@@ -1,0 +1,14 @@
+{
+  "type": "sexmod:girl_house",
+  "biomes": "#sexmod:has_structure/bia_house",
+  "spawn_overrides": {},
+  "step": "surface_structures",
+  "template": "sexmod:bia",
+  "girl": "sexmod:bia",
+  "girl_position": [
+    3.5,
+    1,
+    11.5
+  ],
+  "max_height_difference": 2
+}

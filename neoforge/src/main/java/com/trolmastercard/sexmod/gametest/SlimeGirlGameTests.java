@@ -22,6 +22,7 @@ final class SlimeGirlGameTests {
     }
 
     static void addAll() {
+        test("slime_girl_hops", 900, "slime_girl_hops", SlimeGirlGameTests::hops);
         test("slime_options_and_no_companion", 20, SlimeGirlGameTests::options);
         test("slime_nothing_starts_by_walking_close", 60, SlimeGirlGameTests::nothingByProximity);
         test("slime_blowjob_runs_on_server", 400, SlimeGirlGameTests::blowjob);
@@ -131,5 +132,22 @@ final class SlimeGirlGameTests {
                 done(helper, player);
             });
         });
+    }
+
+    private static void hops(GameTestHelper helper) {
+        for (int x = -9; x <= 9; x++) {
+            for (int z = -9; z <= 9; z++) {
+                helper.setBlock(new net.minecraft.core.BlockPos(x, 0, z), net.minecraft.world.level.block.Blocks.STONE);
+            }
+        }
+        SlimeGirlEntity slime = helper.spawn(ModEntities.SLIME_GIRL.get(), new net.minecraft.world.phys.Vec3(2.5, 1, 2.5));
+        net.minecraft.world.phys.Vec3 start = slime.position();
+        ModGameTests.await(helper, 800, "a hop", () -> "variant " + slime.getVariant(), () -> !slime.onGround() && slime.getVariant() == 2, () ->
+                ModGameTests.await(helper, 60, "her landing", () -> "at " + helper.relativeVec(slime.position()), () -> slime.onGround() && slime.getVariant() == 3, () -> {
+                    double distance = slime.position().distanceTo(start);
+                    helper.assertTrue(distance > 1.5 && distance < 8.0, "a hop goes some blocks, not " + distance);
+                    slime.discard();
+                    helper.succeed();
+                }));
     }
 }

@@ -11,6 +11,7 @@ import com.geckolib.renderer.base.RenderPassInfo;
 import com.geckolib.renderer.layer.GeoRenderLayer;
 import com.trolmastercard.sexmod.Fapcraft;
 import com.trolmastercard.sexmod.entity.BaseGirlEntity;
+import com.trolmastercard.sexmod.entity.GoblinEntity;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.component.DataComponents;
@@ -62,7 +63,7 @@ public class ArmorLayer<T extends GeoAnimatable, R extends GeoRenderState> exten
 
     @Override
     public void addRenderData(T animatable, @Nullable Void relatedObject, R renderState, float partialTick) {
-        if (!(animatable instanceof BaseGirlEntity girl)) {
+        if (!(animatable instanceof BaseGirlEntity girl) || girl instanceof GoblinEntity goblin && GoblinLayer.hiddenFromCarrier(goblin)) {
             return;
         }
         Map<EquipmentSlot, Look> looks = new EnumMap<>(EquipmentSlot.class);
@@ -140,7 +141,7 @@ public class ArmorLayer<T extends GeoAnimatable, R extends GeoRenderState> exten
 
     private void submit(RenderPassInfo<R> pass, GeoBone bone, Look look, SubmitNodeCollector renderTasks) {
         List<RigCubes.Posed> cubes = new ArrayList<>();
-        RigCubes.collect(bone, pass.poseStack(), b -> false, cubes);
+        RigCubes.collect(bone, pass.poseStack(), b -> b.name().startsWith("armorNipple"), cubes);
         if (cubes.isEmpty()) {
             return;
         }

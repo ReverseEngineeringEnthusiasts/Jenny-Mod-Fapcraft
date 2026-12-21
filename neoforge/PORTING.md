@@ -257,13 +257,91 @@ animation (not ported: 1.12.2 faked the item use count), the run animation thres
      definition at `{"type": "minecraft:special", "model": {"type": "geckolib:geckolib"}}`.
    - Timed item use (the lamp's rub) is vanilla item use: `getUseDuration` and
      `finishUsingItem`, so the server times it.
-2. Goblin (queen, lair, throw), the Kobold tribes (`docs/systems/tribe-system.md`) and Galath,
-   without the content excluded in `CONTENT-EXCLUSIONS.md`. Its "needs a decision" entries
-   (Galath's taming and tamed scenes, the goblin thief's offer) wait for the owner.
-3. Items, the sex fire block, the horny potion (it skips payment), world generation
-   (`docs/systems/worldgen-config.md`; the old `.nbt` structures are in the 1.12.2 assets),
-   loot, commands (`docs/systems/commands.md`) and the `sexmod.json` config.
-4. Player-girl forms, the NPC editor wand and custom models (`docs/systems/custom-models.md`),
-   and the guide book.
+   - Galath (`GalathEntity`) runs her own state machine in `customServerAiStep` instead of
+     `CompanionGoal`. Mock players are creative, so tests give her a target with `setFightTarget`.
+   - A player drawn in a rig outside a scene (riding Galath): override `riggedPlayer()`.
+   - Geometry 1.12.2 built from marker bones (Galath's wings): `GalathLayer` records the markers'
+     poses in one per-bone task and emits quads from them, like `RigCubes`.
+   - Set head and body yaw after `snapTo`, or the client shows her turned to yaw 0.
+   - 26.1 loads every file under `data/<ns>/loot_modifiers/`; there is no index file.
+   - Preview Galath with `-Psexmod.devScene=galath-tour`.
+2. Goblins: done, without scenes (`CONTENT-EXCLUSIONS.md`).
+   - `GoblinEntity` has roles (FREE, QUEEN, GUARD, THIEF) and runs its own goals. Her look is packed
+     into `DATA_VARIANT` (`GoblinLook`).
+   - GeckoLib cannot tint single bones: `GoblinLayer` skips the body in the main pass and emits it
+     again, sorted by colour.
+   - A girl drawn on a player (the shoulder): override `attachedTo()`; `GirlRenderer` then draws
+     her at that player's position. An item in her hand outside fights: `shownItem()`.
+   - `GoblinLairFeature` (`ModFeatures`, `data/sexmod/worldgen`, a biome modifier) looks for a cave
+     floor at y bottom+8..60 in half of the chunks and places the 1.12.2 template. 26.1 reads the
+     old `.nbt` files as they are (copied to `data/sexmod/structure`).
+   - GameTests: neighbours in a batch are about 6 blocks apart, so discard only your own entities,
+     and keep things that fly close by (further chunks may not tick yet).
+   - Preview with `-Psexmod.devScene=goblin-tour`.
+   Kobolds: done, without scenes (`CONTENT-EXCLUSIONS.md`).
+   - `tribe/Tribes` is one `SavedData` per dimension; `Tribe` holds the members, leader, master, beds,
+     chests, jobs and enemies. A kobold only saves her tribe's id and joins when she first ticks, so
+     world generation just spawns entities. Every tribe is ticked every 10 ticks.
+   - `TribeTask` keeps no progress: what is left is read from the world. `KoboldGoal` is the whole AI,
+     a list of things to do where the first match wins.
+   - The staff sends only a command id (`StaffCommandPayload`); the server ray traces from the player.
+     `TribeInfoPayload` goes to whoever holds a staff, about their own tribe only, and only if their
+     connection knows it (`hasChannel`; GameTest players do not).
+   - Client boxes are `Gizmos`, called from `ClientTickEvent.Post` (`ClientTribe`).
+   - GameTests: rival tribes fight, so each test has its own batch. The test runner puts a barrier at
+     (0, 1, 0) before the body runs.
+   - Changed from 1.12.2: a campfire instead of burning netherrack in the ground, 10 health for all,
+     a faster walk, no slurs in what they say, the tribe gives up a tree or tunnel nobody can reach.
+   - Preview with `-Psexmod.devScene=kobold-tour`. Entities spawned right after login can be unloaded
+     and loaded again as new objects: look them up each tick.
+3. World: done.
+   - `GirlHouseStructure` (type `sexmod:girl_house`) is one structure per girl in
+     `data/sexmod/worldgen/structure`, each with its own `structure_set`, because Bia's birch
+     forests are too rare for a shared grid. Spacing roughly follows 1.12.2's distances (62 and 156
+     **chunks**, not blocks as `docs/` says). The template's lowest layer replaces the ground.
+   - `GirlHousePiece` ignores the entities saved in the templates and spawns the girl itself.
+   - `NaturalSpawns`: girls are persistent and do not count for the mob cap, so the slime girl and
+     Bee only appear 96 blocks away from the next of their kind. Galath replaces a naturally
+     spawned wither skeleton or blaze once per 1000 blocks (`galath_sightings` saved data).
+   - `ModConfig.WORLD_GENERATION` turns off houses, lairs and wild tribes. `shouldLoadOtherSkins`
+     is not ported; `allowFlying` is `playerFormFlying`.
+   - Skipped: the winchester (no logic in 1.12.2), the secret map (only a name), the
+     non-spreading fire (nothing in the port uses it), `/futa` and the developer commands.
+   - Preview with `-Psexmod.devScene=house-tour`. Worldgen tests can run a real
+     `NoiseBasedChunkGenerator` in the flat GameTest world, in parallel (`WorldGameTests.places`).
+   Luna's fishing and the slime girl's hopping: done.
+   - `LunaFishingGoal` finds the water and the spot, `LunaEntity` runs the actions, `LunaHookEntity`
+     is the float (never hooks players or animals, unlike 1.12.2) and rolls the loot. The rod is
+     synced data, not an equipment slot; her menu is `ModMenus.LUNA_EQUIPMENT` with a seventh slot.
+   - A goal with `requiresUpdateEveryTick` still ticks once after its condition ends: check it in `tick`.
+   - Template blocks that cross a chunk border: `GirlHousePiece.connect` explains why the known-shape
+     flag is set and shapes are joined afterwards.
+   - Preview with `-Psexmod.devScene=idle-tour`.
+4. Player forms and the horny potion: done.
+   - A form is a synced, saved attachment on the player (`ModAttachments.FORM`, `form.PlayerForm`).
+     `client.ClientForms` keeps a girl per transformed player that is in no level, copies the player to
+     her every tick and draws her from `RenderPlayerEvent.Pre`. Add a girl by adding a `FormType`.
+   - `PlayerForms.pick` works once per potion (`FormState.mayPick`); the client cannot change form alone.
+   - `FormScenes`: ask, then the other player's own answer. Then a girl entity stands in for the
+     transformed player (`BaseGirlEntity.playForm`, `startFormScene`), so the NPC scene code runs
+     unchanged. She is never saved and discards herself when the scene ends or her player is gone.
+     Girls whose scene starts behind a second menu override `startFormScene` (Bia, Allie), so exactly
+     the agreed scene starts.
+   - Mock players are not ticked by the server: GameTests call `player.doTick()`.
+   - Preview with `-Psexmod.devScene=form-tour`.
+5. The girl wand, custom parts and the guide book: done.
+   - `custom.GirlDesign` is what the wand edits and the model code. `custom.GirlEditing` checks the wand,
+     distance, owner and scene on the server; the editor (`GirlEditorScreen`) works on a copy and sends
+     one `EditGirlPayload`.
+   - Girls keep part ids only (`DATA_PARTS`, `PlayerForm.parts`). `client.GirlParts` reads the definitions
+     from resource packs, `PartsLayer` draws them. Format: `CUSTOM-PARTS.md`.
+   - `isCreative()` is always true for GameTest's mock players; `hasInfiniteMaterials()` follows their game mode.
+   - Replaced by resource packs: `sexmod/custom_models`, `/reloadcustommodels` (F3+T), files sent by a
+     server and `/whitelistserver` (vanilla server packs ask first), the reskin browser. Not ported: `/models`,
+     which downloaded a third-party archive, and `sexmod/player_skin` (the partner body uses the player's own skin).
+   - `GuideBook.VERSION` hands the book out again when raised; its pages are `guide.sexmod.<n>`.
+   - Preview with `-Psexmod.devScene=wand-tour`, after `cp -r examples/girl-parts run/resourcepacks/`.
+
+Nothing on this list is left. `HANDOFF.md` has the known open points.
 
 Keep the `README.md` status sections and this file current at each milestone.

@@ -2,12 +2,14 @@ package com.trolmastercard.sexmod.menu;
 
 import com.trolmastercard.sexmod.entity.BaseGirlEntity;
 import com.trolmastercard.sexmod.entity.GirlEquipment;
+import com.trolmastercard.sexmod.entity.LunaEntity;
 import com.trolmastercard.sexmod.registry.ModMenus;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
@@ -27,19 +29,28 @@ public class GirlEquipmentMenu extends AbstractContainerMenu {
 
     private final Container equipment;
     private final @Nullable BaseGirlEntity girl;
+    /** Luna's fishing rod; its slot comes after all others. */
+    private final @Nullable Container rod;
 
     /** Client side, from the open-menu packet. */
     public static GirlEquipmentMenu client(int id, Inventory inventory) {
-        return new GirlEquipmentMenu(id, inventory, new SimpleContainer(GIRL_SLOTS), null);
+        return new GirlEquipmentMenu(ModMenus.GIRL_EQUIPMENT.get(), id, inventory, new SimpleContainer(GIRL_SLOTS), null, null);
+    }
+
+    /** Client side, for Luna. */
+    public static GirlEquipmentMenu clientWithRod(int id, Inventory inventory) {
+        return new GirlEquipmentMenu(ModMenus.LUNA_EQUIPMENT.get(), id, inventory, new SimpleContainer(GIRL_SLOTS), null, new SimpleContainer(1));
     }
 
     /** Server side, on the girl herself. */
     public static GirlEquipmentMenu server(int id, Inventory inventory, BaseGirlEntity girl) {
-        return new GirlEquipmentMenu(id, inventory, new GirlContainer(girl), girl);
+        Container rod = girl instanceof LunaEntity luna ? new RodContainer(luna) : null;
+        return new GirlEquipmentMenu(rod == null ? ModMenus.GIRL_EQUIPMENT.get() : ModMenus.LUNA_EQUIPMENT.get(), id, inventory, new GirlContainer(girl), girl, rod);
     }
 
-    private GirlEquipmentMenu(int id, Inventory inventory, Container equipment, @Nullable BaseGirlEntity girl) {
-        super(ModMenus.GIRL_EQUIPMENT.get(), id);
+    private GirlEquipmentMenu(MenuType<?> type, int id, Inventory inventory, Container equipment, @Nullable BaseGirlEntity girl, @Nullable Container rod) {
+        super(type, id);
+        this.rod = rod;
         this.equipment = equipment;
         this.girl = girl;
 
@@ -65,6 +76,23 @@ public class GirlEquipmentMenu extends AbstractContainerMenu {
         for (int col = 0; col < 9; col++) {
             this.addSlot(new Slot(inventory, col, 8 + col * 18, 90));
         }
+        if (rod != null) {
+            this.addSlot(new Slot(rod, 0, 12, 8) {
+                @Override
+                public boolean mayPlace(ItemStack stack) {
+                    return LunaEntity.isRod(stack);
+                }
+
+                @Override
+                public int getMaxStackSize() {
+                    return 1;
+                }
+            });
+        }
+    }
+
+    public boolean hasRod() {
+        return this.rod != null;
     }
 
     @Override
@@ -84,8 +112,9 @@ public class GirlEquipmentMenu extends AbstractContainerMenu {
         }
         ItemStack stack = slot.getItem();
         ItemStack original = stack.copy();
-        if (index < GIRL_SLOTS) {
-            if (!this.moveItemStackTo(stack, GIRL_SLOTS, this.slots.size(), true)) {
+        int rodSlot = this.hasRod() ? this.slots.size() - 1 : this.slots.size();
+        if (index < GIRL_SLOTS || index == rodSlot) {
+            if (!this.moveItemStackTo(stack, GIRL_SLOTS, rodSlot, true)) {
                 return ItemStack.EMPTY;
             }
         } else {
@@ -98,6 +127,10 @@ public class GirlEquipmentMenu extends AbstractContainerMenu {
                     break;
                 }
             }
+            if (!moved && this.hasRod() && !this.slots.get(rodSlot).hasItem() && LunaEntity.isRod(stack)) {
+                this.slots.get(rodSlot).setByPlayer(stack.split(1));
+                moved = true;
+            }
             if (!moved) {
                 return ItemStack.EMPTY;
             }
@@ -108,6 +141,27 @@ public class GirlEquipmentMenu extends AbstractContainerMenu {
             slot.setChanged();
         }
         return original;
+    }
+
+    /** Luna's rod as a container. */
+    private static final class RodContainer extends SimpleContainer {
+        private final LunaEntity luna;
+
+        RodContainer(LunaEntity luna) {
+            super(luna.getRod());
+            this.luna = luna;
+        }
+
+        @Override
+        public void setChanged() {
+            super.setChanged();
+            this.luna.setRod(this.getItem(0));
+        }
+
+        @Override
+        public boolean stillValid(Player player) {
+            return this.luna.isAlive();
+        }
     }
 
     /** The girl's equipment slots as a container. */

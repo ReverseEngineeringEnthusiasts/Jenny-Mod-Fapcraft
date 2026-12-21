@@ -71,7 +71,7 @@ public class PartnerBodyLayer<T extends BaseGirlEntity, R extends GeoRenderState
     @Override
     public void addRenderData(T girl, @Nullable Void relatedObject, R renderState, float partialTick) {
         R state = renderState;
-        Player partner = girl.getCurrentAction().hasPlayer ? girl.getPartner() : null;
+        Player partner = girl.riggedPlayer();
         if (partner instanceof AbstractClientPlayer clientPartner) {
             var skin = clientPartner.getSkin();
             state.addGeckolibData(PARTNER_SKIN, skin.body().texturePath());

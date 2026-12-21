@@ -1,0 +1,14 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 481539991,
+    "spacing": 40,
+    "separation": 20
+  },
+  "structures": [
+    {
+      "structure": "sexmod:luna_house",
+      "weight": 1
+    }
+  ]
+}

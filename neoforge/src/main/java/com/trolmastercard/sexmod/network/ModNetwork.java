@@ -1,6 +1,11 @@
 package com.trolmastercard.sexmod.network;
 
+import com.trolmastercard.sexmod.custom.GirlEditing;
 import com.trolmastercard.sexmod.entity.BaseGirlEntity;
+import com.trolmastercard.sexmod.form.FormScenes;
+import com.trolmastercard.sexmod.form.PlayerForms;
+import com.trolmastercard.sexmod.entity.KoboldEntity;
+import com.trolmastercard.sexmod.tribe.Tribe;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -31,6 +36,13 @@ public final class ModNetwork {
         PayloadRegistrar registrar = event.registrar(PROTOCOL_VERSION);
         registrar.playToServer(RequestGirlActionPayload.TYPE, RequestGirlActionPayload.STREAM_CODEC, ModNetwork::onRequestGirlAction);
         registrar.playToServer(SceneInputPayload.TYPE, SceneInputPayload.STREAM_CODEC, ModNetwork::onSceneInput);
+        registrar.playToServer(ClaimTribePayload.TYPE, ClaimTribePayload.STREAM_CODEC, ModNetwork::onClaimTribe);
+        registrar.playToServer(StaffCommandPayload.TYPE, StaffCommandPayload.STREAM_CODEC, ModNetwork::onStaffCommand);
+        registrar.playToServer(PickFormPayload.TYPE, PickFormPayload.STREAM_CODEC, ModNetwork::onPickForm);
+        registrar.playToServer(FormActionPayload.TYPE, FormActionPayload.STREAM_CODEC, ModNetwork::onFormAction);
+        registrar.playToServer(EditGirlPayload.TYPE, EditGirlPayload.STREAM_CODEC, ModNetwork::onEditGirl);
+        registrar.playToClient(OpenFormPickerPayload.TYPE, OpenFormPickerPayload.STREAM_CODEC); // handled in FapcraftClient
+        registrar.playToClient(TribeInfoPayload.TYPE, TribeInfoPayload.STREAM_CODEC); // handled in FapcraftClient
     }
 
     private static void onRequestGirlAction(RequestGirlActionPayload payload, IPayloadContext context) {
@@ -48,6 +60,44 @@ public final class ModNetwork {
             if (girl != null) {
                 girl.handleSceneInput(player, payload.input());
             }
+        }
+    }
+
+    private static void onClaimTribe(ClaimTribePayload payload, IPayloadContext context) {
+        if (context.player() instanceof ServerPlayer player && player.level().getEntity(payload.entityId()) instanceof KoboldEntity kobold) {
+            Tribe.claim(player, kobold, payload.name());
+        }
+    }
+
+    private static void onStaffCommand(StaffCommandPayload payload, IPayloadContext context) {
+        Tribe.Command command = Tribe.Command.byId(payload.command());
+        if (context.player() instanceof ServerPlayer player && command != null) {
+            Tribe.command(player, command);
+        }
+    }
+
+    private static void onPickForm(PickFormPayload payload, IPayloadContext context) {
+        if (context.player() instanceof ServerPlayer player) {
+            PlayerForms.pick(player, payload.form());
+        }
+    }
+
+    private static void onFormAction(FormActionPayload payload, IPayloadContext context) {
+        if (!(context.player() instanceof ServerPlayer player)) {
+            return;
+        }
+        if (payload.playerId() != player.getId()) {
+            if (player.level().getEntity(payload.playerId()) instanceof ServerPlayer other) {
+                FormScenes.ask(player, other, payload.option());
+            }
+        } else if (FormActionPayload.CLOTHES.equals(payload.option())) {
+            PlayerForms.changeClothes(player);
+        }
+    }
+
+    private static void onEditGirl(EditGirlPayload payload, IPayloadContext context) {
+        if (context.player() instanceof ServerPlayer player) {
+            GirlEditing.edit(player, payload.entityId(), payload.code());
         }
     }
 

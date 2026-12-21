@@ -2,14 +2,19 @@ package com.trolmastercard.sexmod.client.scene;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.trolmastercard.sexmod.Fapcraft;
+import com.trolmastercard.sexmod.client.ClientForms;
 import com.trolmastercard.sexmod.entity.Action;
 import com.trolmastercard.sexmod.entity.BaseGirlEntity;
+import com.trolmastercard.sexmod.entity.GoblinEntity;
 import com.trolmastercard.sexmod.entity.SceneFx;
 import com.trolmastercard.sexmod.entity.SceneInput;
 import com.trolmastercard.sexmod.mixin.ClientInputAccessor;
+import com.trolmastercard.sexmod.form.PlayerForms;
+import com.trolmastercard.sexmod.network.FormActionPayload;
 import com.trolmastercard.sexmod.network.SceneInputPayload;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -53,6 +58,12 @@ public final class ClientScene implements SceneFx {
     private static final KeyMapping.Category CATEGORY = new KeyMapping.Category(Identifier.fromNamespaceAndPath(Fapcraft.MOD_ID, "main"));
     public static final KeyMapping LEAVE_SCENE = new KeyMapping("key.sexmod.leave_scene", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, CATEGORY);
 
+    /** 1.12.2's G key: what to do with the goblin on your shoulder. */
+    public static final KeyMapping GOBLIN_MENU = new KeyMapping("key.sexmod.goblin_menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, CATEGORY);
+
+    /** Dress or undress while transformed (1.12.2 had a button in the inventory). */
+    public static final KeyMapping FORM_CLOTHES = new KeyMapping("key.sexmod.form_clothes", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_L, CATEGORY);
+
     /** Entity ids of players currently drawn inside a girl's rig; their own model is hidden. */
     private final IntSet hiddenPlayers = new IntOpenHashSet();
     private int fasterCooldown;
@@ -66,11 +77,14 @@ public final class ClientScene implements SceneFx {
         modBus.addListener(RegisterKeyMappingsEvent.class, event -> {
             event.registerCategory(CATEGORY);
             event.register(LEAVE_SCENE);
+            event.register(GOBLIN_MENU);
+            event.register(FORM_CLOTHES);
         });
         modBus.addListener(RegisterGuiLayersEvent.class, event -> {
             event.registerAboveAll(Identifier.fromNamespaceAndPath(Fapcraft.MOD_ID, "horny_meter"),
                     (graphics, delta) -> HornyMeter.render(graphics, delta, scene.sneakDown, scene.jumpDown));
             event.registerAboveAll(Identifier.fromNamespaceAndPath(Fapcraft.MOD_ID, "scene_fade"), SceneFade::render);
+            event.registerAboveAll(Identifier.fromNamespaceAndPath(Fapcraft.MOD_ID, "galath_flight"), FlightHud::render);
         });
         NeoForge.EVENT_BUS.addListener(scene::onClientTick);
         NeoForge.EVENT_BUS.addListener(scene::onMovementInput);
@@ -146,12 +160,34 @@ public final class ClientScene implements SceneFx {
             return;
         }
 
+        while (FORM_CLOTHES.consumeClick()) {
+            if (PlayerForms.get(player) != null && minecraft.screen == null) {
+                ClientPacketDistributor.sendToServer(new FormActionPayload(player.getId(), FormActionPayload.CLOTHES));
+            }
+        }
+        while (GOBLIN_MENU.consumeClick()) {
+            GoblinEntity goblin = GoblinEntity.carriedBy(player);
+            if (goblin != null && minecraft.screen == null && goblin.refusalFor(player) == null) {
+                BaseGirlEntity.openActionScreen.accept(goblin);
+            }
+        }
+
         BaseGirlEntity sceneGirl = null;
+        boolean played = false;
         for (Entity entity : level.entitiesForRendering()) {
-            if (entity instanceof BaseGirlEntity girl && girl.getCurrentAction().hasPlayer) {
-                Player partner = girl.getPartner();
+            if (entity instanceof BaseGirlEntity girl) {
+                Player partner = girl.riggedPlayer();
                 if (partner != null) {
                     this.hiddenPlayers.add(partner.getId());
+                }
+            }
+            if (entity instanceof BaseGirlEntity girl && girl.playedBy() instanceof Player owner) {
+                this.hiddenPlayers.add(owner.getId());
+                if (owner == player) {
+                    played = true;
+                    if (LEAVE_SCENE.consumeClick()) {
+                        send(girl, SceneInput.LEAVE);
+                    }
                 }
             }
             if (entity instanceof BaseGirlEntity girl && girl.isPartner(player) && girl.getCurrentAction() != Action.NULL) {
@@ -159,11 +195,14 @@ public final class ClientScene implements SceneFx {
             }
         }
 
+        this.watchFromOutside(minecraft, played);
         if (sceneGirl == null) {
             if (HornyMeter.isVisible()) {
                 HornyMeter.hide();
             }
-            ScenePov.clear();
+            if (!this.hiddenPlayers.contains(player.getId())) {
+                ScenePov.clear(); // still in a rig without a scene: riding Galath
+            }
             while (LEAVE_SCENE.consumeClick()) {
                 // a press outside a scene must not leave the next one
             }
@@ -199,6 +238,20 @@ public final class ClientScene implements SceneFx {
         this.jumpWasDown = this.jumpDown;
     }
 
+    /** The camera a transformed player used before their scene, while it runs. */
+    private @Nullable CameraType cameraBefore;
+
+    /** A transformed player's own body is the girl in the scene: they watch it from behind. */
+    private void watchFromOutside(Minecraft minecraft, boolean played) {
+        if (played && this.cameraBefore == null) {
+            this.cameraBefore = minecraft.options.getCameraType();
+            minecraft.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+        } else if (!played && this.cameraBefore != null) {
+            minecraft.options.setCameraType(this.cameraBefore);
+            this.cameraBefore = null;
+        }
+    }
+
     private static void send(BaseGirlEntity girl, SceneInput input) {
         ClientPacketDistributor.sendToServer(new SceneInputPayload(girl.getId(), input));
     }
@@ -219,7 +272,7 @@ public final class ClientScene implements SceneFx {
     }
 
     private void onRenderPlayer(RenderPlayerEvent.Pre<?> event) {
-        if (this.hiddenPlayers.contains(event.getRenderState().id)) {
+        if (this.hiddenPlayers.contains(event.getRenderState().id) || ClientForms.draw(event)) {
             event.setCanceled(true);
         }
     }
@@ -238,7 +291,7 @@ public final class ClientScene implements SceneFx {
 
     private @Nullable BaseGirlEntity sceneGirl(LocalPlayer player) {
         for (BaseGirlEntity girl : player.level().getEntitiesOfClass(BaseGirlEntity.class, player.getBoundingBox().inflate(BaseGirlEntity.SCENE_LEASH))) {
-            if (girl.isPartner(player) && girl.getCurrentAction() != Action.NULL) {
+            if (girl.isPartner(player) && girl.getCurrentAction() != Action.NULL || girl.isPlayedBy(player)) {
                 return girl;
             }
         }

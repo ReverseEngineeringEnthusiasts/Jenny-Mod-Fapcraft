@@ -52,6 +52,10 @@ public final class AnimTable {
         return anims;
     }
 
+    public RawAnimation playing(String name) {
+        return RawAnimation.begin().thenPlayAndHold(this.prefix + name);
+    }
+
     public RawAnimation looping(String name) {
         return RawAnimation.begin().thenLoop(this.prefix + name);
     }

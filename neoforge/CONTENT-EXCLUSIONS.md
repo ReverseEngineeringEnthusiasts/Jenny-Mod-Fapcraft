@@ -25,7 +25,7 @@ A sex scene is ported only when all of these are true:
 
 Content that fails (1) but is otherwise fine is **redesigned** to be opt-in rather than dropped.
 Content that fails (2) or (3) is **excluded**. Where it is unclear, it is marked
-**needs a decision** and is not ported until someone decides.
+**needs a decision** and is not ported until someone decides (nothing is at the moment).
 
 ## Summary
 
@@ -34,23 +34,27 @@ Content that fails (2) or (3) is **excluded**. Where it is unclear, it is marked
 | Manglelie | All sexual content; she is framed as Galath's adopted daughter | Excluded (whole character not ported) |
 | Galath | Wild "rape" pounce, escape minigame, lethal finish | Excluded |
 | Galath | "Corrupt" scene on the paralysed (knocked-out) Galath, which also makes the player her master | Excluded |
-| Galath | Mastership through defeat ("her soul is bound to the coin") | Needs a decision (new way to befriend her) |
+| Galath | Mastership through defeat ("her soul is bound to the coin") | Redesigned: she gives in when beaten, and a gift afterwards makes peace |
 | Galath | Tamed menu `cowgirl` (plays the `rape_*` animations) | Excluded with those animations |
-| Galath | Tamed menu `anal` (plays the `corrupt_*` animations) | Needs a decision |
-| Galath | Morning blowjob on waking up | Excluded as-is; could be redesigned as opt-in |
+| Galath | Tamed menu `anal` (plays the `corrupt_*` animations) | Excluded (decided December 2026) |
+| Galath | Morning blowjob on waking up | Excluded |
 | Galath | Threesome with Manglelie; corruption beam that holds hostile mobs for a threesome | Excluded |
 | Goblin | Queen's breeding ambush at the throne (player locked, guards pin him down) and the guard "rewards" | Excluded |
-| Goblin | Caught thief offers sex instead of returning the stolen item ("use her") | Needs a decision |
-| Goblin | Any goblin scene: check the proportions read as adult first | Check before porting |
+| Goblin | Caught thief offers sex instead of returning the stolen item ("use her") | Excluded: a caught thief only returns the item (decided December 2026) |
+| Goblin | Any goblin scene: the player form's `anal` and `paizuri` | Not ported: goblins have no scenes |
+| Player forms | Scenes with another player start from a client packet, without a checked yes | Redesigned: the other player has to accept |
+| Player forms | Goblin, kobold and Galath forms' scenes; a Manglelie form | Excluded |
+| Villagers | Horny potion starts a scene with the nearest girl | Excluded |
 | Bee | Wild bee chases the nearest player, locks them and starts a scene | Redesigned: opt-in |
 | Slime girl | Scene starts when a player comes within 1 block; player locked; self-started doggy waits for a locked player | Redesigned: opt-in |
+| Slime girl | Pregnancy after a scene: she bears a slime that grows into a new slime girl with scenes | Excluded, as for the kobold egg |
 | Ellie, slime girl, Bee | Horny potion used on an NPC girl makes her start sex (dosing) | Excluded (the player transformation is a separate system) |
-| Kobold | Mating press rewards an egg that hatches, 10 minutes later, into a new kobold with the full scene menu | Needs a decision (no kobold scenes ported until then) |
-| Kobold | Size and proportions | Check before porting |
+| Kobold | Mating press rewards an egg that hatches, 10 minutes later, into a new kobold with the full scene menu | Excluded: no kobold scenes and no player-fathered eggs (decided December 2026) |
+| Kobold | Any kobold scene | Excluded with the above |
 
 Reviewed and portable as menu-driven scenes: Jenny (done), Ellie's carry, cowgirl, missionary
-and strip flows, Bia, Luna (the cat girl, done), Allie (done). The kobold scenes wait for the
-decision below.
+and strip flows, Bia, Luna (the cat girl, done), Allie (done). Galath, the goblins and the
+kobolds are ported without scenes.
 
 ## Manglelie: excluded
 
@@ -123,17 +127,17 @@ the knocked-out Galath (`processGirlInteract`) starts `CORRUPT_INTRO` then
 **What is still portable:** the boss fight itself (flight state machine, energy balls, skeleton
 guards, sword attack, knock-out and stand-up, boss bar) has no sexual content.
 
-### Mastership through defeat: needs a decision
+### Mastership through defeat: redesigned
 
-**What.** The coin's text reads "Defeating a succubus makes her accept the victor as her master,
-granting him a coin to which her soul is bound. Using the coin summons her, offering services
-on demand." In 1.12.2 the only way to own her is the excluded scene above.
+**What (1.12.2).** The coin's text reads "Defeating a succubus makes her accept the victor as her
+master, granting him a coin to which her soul is bound. Using the coin summons her, offering
+services on demand." The only way to own her was the excluded scene above.
 
-**Why it is open.** Without the corrupt scene there is no way to tame her, so the tamed scenes
-below have no entry point. Someone needs to design a non-coercive way to befriend her (for
-example a gift or trade like the other girls, or the coin found as loot) and rewrite the coin
-text. The non-sexual tamed features (summon and dismiss by coin, riding with boost charges,
-following, fighting mobs) are portable once that exists.
+**Decided (December 2026), ported.** A beaten Galath is not killed: she gives in, gets up, stops
+fighting and waits five minutes. Whoever then picks "Make peace" and gives her three diamonds gets
+her coin and becomes her master. Nothing can be started while she is down. Hurting her after she
+gave in kills her. The coin text is rewritten. Tamed, she is called and sent away with the coin,
+follows, fights monsters and carries her master through the air. She has no scenes.
 
 ### Tamed menu `cowgirl`: excluded
 
@@ -141,13 +145,12 @@ The tamed menu option `cowgirl` (and the player form's owner command `cowgirl`) 
 `RAPE_INTRO` / `RAPE_ON_GOING`, the animations from the forced scene. It is excluded together
 with them. A consensual cowgirl scene for Galath would need different animations.
 
-### Tamed menu `anal` (`CORRUPT_*`): needs a decision
+### Tamed menu `anal` (`CORRUPT_*`): excluded
 
-The option is chosen by her master from the menu, which fits rule (1). But it plays the
-`corrupt_*` animations made for the knocked-out scene, and the relationship it relies on comes
-from the excluded taming. Not ported until someone checks the animations and decides on the
-taming. Actions `CORRUPT_INTRO`, `CORRUPT_SLOW`, `CORRUPT_FAST`, `CORRUPT_CUM`; cues
-`corruptSwitch`, `corrupt_hard`, `corrupt_hard_end`, `setCamCorrupt`.
+The option was chosen by her master from the menu, but it plays the `corrupt_*` animations made for
+the knocked-out scene. Decided December 2026: not ported. Actions `CORRUPT_INTRO`, `CORRUPT_SLOW`,
+`CORRUPT_FAST`, `CORRUPT_CUM`; cues `corruptSwitch`, `corrupt_hard`, `corrupt_hard_end`,
+`setCamCorrupt`.
 
 ### Morning blowjob on waking: excluded as-is
 
@@ -169,8 +172,8 @@ A tamed Galath with Manglelie shoots a "corruption" arrow at a hostile mob, hold
 
 ### Other Galath content
 
-`MASTERBATE` (a solo pose when wild, 10% chance, tracking the master when tamed) involves no
-partner and is not excluded; the futa toggle (`CommandFuta`) is not a content issue.
+`MASTERBATE` (a solo pose when wild, 10% chance, tracking the master when tamed) is not ported, as
+she has no sexual content in the port; the futa toggle (`CommandFuta`) is not a content issue.
 
 ## Goblin
 
@@ -199,23 +202,33 @@ personal Onahole. Choose wisely~") and the queen becomes pregnant (`PREGNANT`, 8
 **What is still portable:** the lair and throne worldgen, the queen sitting on her throne, and
 pregnancy as a state if a consensual scene uses it.
 
-### Caught thief offers sex: needs a decision
+### Caught thief offers sex: excluded
 
 **What.** A goblin steals gold and runs. If the player catches her (`CATCH`), she says "would
 you rather have this stupid... thing?" / "...or use me?~" (`CATCH_BJ`, `CATCH_BJ_IDLE`) and the
 menu offers "use her" (paizuri, then she is sent home and removed) or "take ur stuff back"
 (item returned, she is thrown).
 
-**Why it is open.** She offers and the player picks, which fits rule (1). But the offer is made
+**Why.** She offers and the player picks, which fits rule (1). But the offer is made
 by someone caught stealing, to avoid giving the item back, which reads as sex under pressure.
 The non-sexual parts are portable: the theft, the chase, "take ur stuff back", the throw, and
-carrying a goblin on the shoulder.
+carrying a goblin on the shoulder. Decided December 2026: only those are ported.
 
-### Size check before any goblin scene
+### Other goblin scenes
 
-Goblins are carried on the shoulder and thrown. Before porting any goblin scene (the player
-form's `anal`/`paizuri` owner commands, or anything above if approved), check in the preview
-that the model reads as an adult (rule 3).
+The player form's `anal`/`paizuri` owner commands are not ported either: goblins have no scenes.
+
+### What the port does instead
+
+- Goblins are always dressed: she wears leather armor that never drops, `GoblinLayer` draws her
+  chest as part of the leather top and never draws what the armor covers, and the nude model
+  (`goblin.geo.json`) is not in the jar.
+- The queen takes a tribute instead of giving "rewards": one gold block, picked from her menu, and
+  one of her guards joins the giver as a companion. The thefts stop for a while.
+- A caught thief says "fine, take ur stupid... thing back!" and hands the item over. The "or use
+  me" line is gone.
+- The pregnancy (`PREGNANT`, 8400 ticks, new goblins afterwards) came only from the ambush and is
+  dropped with it.
 
 ## Bee: redesigned as opt-in
 
@@ -242,6 +255,14 @@ in `WAITDOGGY` for a nearby player to be locked in. She has no menu at all.
 **What the port does.** Gives her a menu with the blowjob and doggy options. Walking near her
 does nothing. GameTests check that.
 
+## Slime girl: pregnancy excluded
+
+**What (1.12.2).** Finishing a scene made her pregnant. She then bore a `WildSlimeEntity`, which
+after 8,400 ticks became a new slime girl with the same scenes.
+
+**Why.** Player-fathered offspring that grows up into a sexual character, which the rule on
+kobold eggs already excludes. New slime girls come from natural spawning in swamps instead.
+
 ## Horny potion used on NPC girls: excluded
 
 **What.** Splashing or dosing an NPC girl with the horny potion makes her start sex:
@@ -262,9 +283,28 @@ and `ellie.dialogue.followmedarling` are spoken as she sets off for the bed.
 
 **Not covered here:** the horny potion as the player's transformation into a girl
 (`common/potion/HornyPotion.java`, `UpdatePlayerModelPacket`, the player-girl forms). That is a
-separate system and is not a consent issue. PORTING.md lists it with items and player forms.
+separate system, see "Player forms" below.
 
-## Kobold: needs a decision
+The same goes for villagers, who got a goal to find a girl (`GirlAiBase`).
+
+## Player forms: scenes need both players
+
+**What (1.12.2).** A transformed player's scenes start from `SexPromptPacket`, whose sender names
+both players and whether it was accepted, or directly from a command on the form's entity. The
+server moved and locked both players (`teleportPlayerToGirl`).
+
+**Why.** Rules (1), (2) and (4), and here both sides are real people.
+
+**What the port does.** One player asks for one scene, the other accepts or declines it in chat.
+Only the asked player's own answer counts, everything is checked again when they accept, a request
+runs out after 30 seconds, after a no the same player cannot ask again for a minute, and
+`/fapcraft requests off` refuses every request. Bia's form skips the talk after which her partner
+would pick the scene, so only what was agreed starts. Either player can leave at any time.
+
+The goblin, kobold and Galath forms are looks only: no scenes, and always dressed. There is no
+Manglelie form (1.12.2 had none either).
+
+## Kobold: scenes and eggs from scenes excluded
 
 The payment, blowjob, anal and mating-press scenes start from a menu (rule 1). Two things stop
 them from being ported as they are:
@@ -281,31 +321,36 @@ size) this is not ported as it is.
 
 **Size (rule 3, by appearance).** The NPC's size comes from a gene (`SIZE_SCALAR` 0..0.25, render
 scale `1.4 - (0.25 - SIZE_SCALAR)`, model scale `1 - shrink`); smaller kobolds also get a higher
-voice pitch (`playSoundAtVolume`). This still has to be checked in the preview.
+voice pitch (`playSoundAtVolume`). No scene is ported, so this only decides how they look.
 
-**Options for the owner** (not decided; nothing is ported until one is chosen):
-- Port the scenes without the egg reward, so hatched kobolds do not exist, and keep tribes
-  coming only from the tribe egg item and world generation. Still needs the size check.
-- Keep the eggs, but only as non-sexual tribe members, or drop them.
-- Leave the kobold scenes out.
+**Decided (December 2026):** the kobolds are ported without scenes, and the player cannot father
+eggs. Tribes come only from the tribe egg item and world generation.
 
 The tribe systems themselves (tribe egg, leader, mining and building tasks, combat, beds and
-chests, the Dragon Staff) are not sexual and can be ported once it is clear what the kobolds are
-for.
+chests, the Dragon Staff) are not sexual and are portable.
+
+**What the port does.** Kobolds always wear leather that never drops, `KoboldLayer` never draws what
+it covers, there is no chest-size gene, and there is no egg item. The nude model, the egg's files
+and the animations `anal*`, `blowjob*`, `mating_press*` and `paymentBackpack` are not
+in the jar, and the scene icons are wiped from `textures/gui/command.png`. The insults in 1.12.2's
+`TOXIC_LINES` are not ported either.
 
 **Where:** `common/entity/kobold/KoboldEntity.java` (`handleActionCooldown`, mating press
 actions `MATING_PRESS_START/SOFT/HARD/CUM`, cue `renderEgg`, `isRenderEgg`),
 `KoboldEggEntity.java` (`HATCH_TIME`, `spawnHatchExplosion`, `hatchEgg`), `KoboldEggItem`,
 `KoboldManager.addTribeMember`; docs `docs/characters/kobold.md`, `docs/systems/tribe-system.md`.
 
-## Assets still shipped
+## Custom parts: not on goblins and kobolds
 
-`migrateLegacyAssets` (`build.gradle`) copies every legacy geo, animation, texture and sound file
-into the jar. So the port's jar currently contains, unreferenced by any port code:
-- Manglelie's geo, animation and texture files and `geo/galath/galath_con_mang.geo.json`;
-- the `rape_*` and `breeding_*` animations (inside the Galath and Goblin animation files, next to
-  portable animations);
-- `textures/gui/escape_minigame_ui.png`.
+1.12.2 put any custom model on any girl. The port takes parts from resource packs and cannot know what a
+pack adds, so goblins and kobolds, who have no sexual content here, wear none (`wearsParts()`). The girl
+wand changes their hair, ears, horns and colours only. `/models`, the in-game downloader of a third-party
+model archive, is not ported.
 
-Whoever handles this content should decide whether `MigrateLegacyAssets` should filter these
-files (and strip the excluded animations from the shared animation files) so they do not ship.
+## Assets
+
+`migrateLegacyAssets` (`build.gradle`, `excludedFiles` and `excludedAnimations`) leaves these out of
+the jar: Manglelie's geo, animation and texture files, `geo/galath/galath_con_mang.geo.json`,
+`textures/gui/escape_minigame_ui.png`, and from the shared animation files the scene animations of
+Galath (`corrupt_*`, `rape*`, `hug_mang`, `shared.bed_*` and the rest) and of the goblins
+(`breeding_*`, `paizuri_*`, `nelson_*`, `jump_1..3`, `catch_*Bj`), and the kobold files listed above. The legacy lang keys still ship.

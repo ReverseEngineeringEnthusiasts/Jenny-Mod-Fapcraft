@@ -19,6 +19,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -28,7 +29,10 @@ import java.util.List;
  * ({@code attack0}) is moved forward and turned 50°.
  */
 public class WeaponLayer<T extends BaseGirlEntity, R extends GeoRenderState> extends BlockAndItemGeoLayer<T, Void, R> {
-    private static final String BONE = "weapon";
+    private static final String BONE = "weapon", OFFHAND = "offhand";
+    private static final DataTicket<Float> OFFHAND_SCALE = DataTicket.create(Fapcraft.MOD_ID + "_offhand_scale", Float.class);
+    /** Galath's dash: 1.12.2 drew her sword larger and turned 110 degrees. */
+    private static final DataTicket<Boolean> GREATSWORD = DataTicket.create(Fapcraft.MOD_ID + "_weapon_greatsword", Boolean.class);
     private static final DataTicket<Boolean> STAB = DataTicket.create(Fapcraft.MOD_ID + "_weapon_stab", Boolean.class);
 
     public WeaponLayer(EntityRendererProvider.Context context, GeoRenderer<T, Void, R> renderer) {
@@ -40,13 +44,18 @@ public class WeaponLayer<T extends BaseGirlEntity, R extends GeoRenderState> ext
         ItemStack stack = switch (girl.getAttackMode()) {
             case 1 -> girl.getItemBySlot(GirlEquipment.WEAPON.slot);
             case 2 -> girl.getItemBySlot(GirlEquipment.BOW.slot);
-            default -> ItemStack.EMPTY;
+            default -> girl.shownItem();
         };
-        if (stack.isEmpty()) {
-            return List.of();
-        }
         ItemDisplayContext context = ItemDisplayContext.THIRD_PERSON_RIGHT_HAND;
-        return List.of(RenderData.item(BONE, context, RenderUtil.createRenderStateForItem(stack, this.itemModelResolver, context, girl)));
+        List<RenderData> items = new ArrayList<>(2);
+        if (!stack.isEmpty()) {
+            items.add(RenderData.item(BONE, context, RenderUtil.createRenderStateForItem(stack, this.itemModelResolver, context, girl)));
+        }
+        ItemStack offhand = girl.shownOffhandItem();
+        if (!offhand.isEmpty()) {
+            items.add(RenderData.item(OFFHAND, context, RenderUtil.createRenderStateForItem(offhand, this.itemModelResolver, context, girl)));
+        }
+        return items;
     }
 
     @Override
@@ -54,6 +63,8 @@ public class WeaponLayer<T extends BaseGirlEntity, R extends GeoRenderState> ext
         List<RenderData> contents = this.getRelevantBones(girl, relatedObject, renderState, partialTick);
         if (!contents.isEmpty()) {
             renderState.addGeckolibData(CONTENTS, contents);
+            renderState.addGeckolibData(OFFHAND_SCALE, girl.offhandItemScale());
+            renderState.addGeckolibData(GREATSWORD, girl.getCurrentAction() == Action.ATTACK_SWORD);
             renderState.addGeckolibData(STAB, girl.getAttackMode() == 1 && girl.getCurrentAction() == Action.ATTACK
                     && Math.floorMod(girl.getAttackCount(), 3) == 0);
         }
@@ -63,7 +74,15 @@ public class WeaponLayer<T extends BaseGirlEntity, R extends GeoRenderState> ext
     protected void submitItemStackRender(PoseStack poseStack, GeoBone bone, ItemStackRenderState itemState, ItemDisplayContext context,
                                          R renderState, SubmitNodeCollector renderTasks, int packedLight) {
         poseStack.pushPose();
-        if (Boolean.TRUE.equals(renderState.getGeckolibData(STAB))) {
+        if (bone.name().equals(OFFHAND)) {
+            Float scale = renderState.getGeckolibData(OFFHAND_SCALE);
+            poseStack.mulPose(Axis.XP.rotationDegrees(90.0F));
+            poseStack.scale(scale == null ? 1.0F : scale, scale == null ? 1.0F : scale, scale == null ? 1.0F : scale);
+        } else if (Boolean.TRUE.equals(renderState.getGeckolibData(GREATSWORD))) {
+            poseStack.scale(1.5F, 1.0F, 2.0F);
+            poseStack.translate(0.0F, 0.0F, 0.05F);
+            poseStack.mulPose(Axis.XP.rotationDegrees(110.0F));
+        } else if (Boolean.TRUE.equals(renderState.getGeckolibData(STAB))) {
             poseStack.translate(0.0F, -0.03F, -0.2F);
             poseStack.mulPose(Axis.XP.rotationDegrees(50.0F));
         } else {

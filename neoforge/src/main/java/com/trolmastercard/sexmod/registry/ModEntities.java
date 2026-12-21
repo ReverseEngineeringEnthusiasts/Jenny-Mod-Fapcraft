@@ -6,8 +6,13 @@ import com.trolmastercard.sexmod.entity.BaseGirlEntity;
 import com.trolmastercard.sexmod.entity.BeeGirlEntity;
 import com.trolmastercard.sexmod.entity.BiaEntity;
 import com.trolmastercard.sexmod.entity.EllieEntity;
+import com.trolmastercard.sexmod.entity.EnergyBallEntity;
+import com.trolmastercard.sexmod.entity.GalathEntity;
+import com.trolmastercard.sexmod.entity.GoblinEntity;
 import com.trolmastercard.sexmod.entity.JennyEntity;
+import com.trolmastercard.sexmod.entity.KoboldEntity;
 import com.trolmastercard.sexmod.entity.LunaEntity;
+import com.trolmastercard.sexmod.entity.LunaHookEntity;
 import com.trolmastercard.sexmod.entity.SlimeGirlEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -53,6 +58,29 @@ public final class ModEntities {
             "allie", AllieEntity::new, MobCategory.MISC,
             builder -> builder.sized(0.49F, 1.95F).eyeHeight(1.64F).clientTrackingRange(10).noSave());
 
+    // 1.12.2: the shared girl size, eye height 1.9. Fire immune as her 1.12.2 damage rules had it.
+    public static final DeferredHolder<EntityType<?>, EntityType<GalathEntity>> GALATH = ENTITIES.registerEntityType(
+            "galath", GalathEntity::new, MobCategory.MONSTER,
+            builder -> builder.sized(0.49F, 1.95F).eyeHeight(1.9F).clientTrackingRange(10).fireImmune());
+
+    public static final DeferredHolder<EntityType<?>, EntityType<EnergyBallEntity>> ENERGY_BALL = ENTITIES.registerEntityType(
+            "energy_ball", EnergyBallEntity::new, MobCategory.MISC,
+            builder -> builder.sized(0.5F, 0.5F).clientTrackingRange(8).updateInterval(1).noSave().fireImmune());
+
+    public static final DeferredHolder<EntityType<?>, EntityType<LunaHookEntity>> LUNA_HOOK = ENTITIES.registerEntityType(
+            "luna_hook", LunaHookEntity::new, MobCategory.MISC,
+            builder -> builder.sized(0.25F, 0.25F).clientTrackingRange(4).updateInterval(1).noSave());
+
+    // 1.12.2: setSize(0.5F, 0.99F), eye height 0.75.
+    public static final DeferredHolder<EntityType<?>, EntityType<GoblinEntity>> GOBLIN = ENTITIES.registerEntityType(
+            "goblin", GoblinEntity::new, MobCategory.CREATURE,
+            builder -> builder.sized(0.5F, 0.99F).eyeHeight(0.75F).clientTrackingRange(10).updateInterval(2));
+
+    // 1.12.2: setSize(0.5F, 0.99F), eye height 0.94.
+    public static final DeferredHolder<EntityType<?>, EntityType<KoboldEntity>> KOBOLD = ENTITIES.registerEntityType(
+            "kobold", KoboldEntity::new, MobCategory.CREATURE,
+            builder -> builder.sized(0.5F, 0.99F).eyeHeight(0.94F).clientTrackingRange(10));
+
     private ModEntities() {
     }
 
@@ -63,6 +91,9 @@ public final class ModEntities {
         event.put(SLIME_GIRL.get(), BaseGirlEntity.createAttributes().build());
         event.put(BEE.get(), BeeGirlEntity.createBeeAttributes().build());
         event.put(LUNA.get(), BaseGirlEntity.createAttributes().build());
+        event.put(GALATH.get(), GalathEntity.createGalathAttributes().build());
+        event.put(GOBLIN.get(), BaseGirlEntity.createAttributes().build());
+        event.put(KOBOLD.get(), KoboldEntity.createKoboldAttributes().build());
         event.put(ALLIE.get(), BaseGirlEntity.createAttributes().build());
     }
 }

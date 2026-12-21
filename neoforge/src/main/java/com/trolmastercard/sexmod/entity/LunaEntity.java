@@ -3,7 +3,15 @@ package com.trolmastercard.sexmod.entity;
 import com.geckolib.animatable.manager.AnimatableManager;
 import com.geckolib.animation.AnimationController;
 import com.geckolib.animation.RawAnimation;
+import com.trolmastercard.sexmod.Fapcraft;
 import com.trolmastercard.sexmod.registry.ModSounds;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -12,8 +20,14 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.FishingRodItem;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import org.jspecify.annotations.Nullable;
 
@@ -36,8 +50,9 @@ import java.util.Set;
  * The price is fish, which she eats during PAYMENT: 3 raw cod for sex and 2 raw salmon for
  * touching (1.12.2 {@code Items.FISH} metadata 0 and 1). Head pats are free.
  * <p>
- * Not ported yet: her idle fishing (the hook entity, her rod and its equipment slot, eating or
- * throwing away the catch). See {@code HANDOFF.md}.
+ * Without a master and left alone she goes fishing now and then ({@link LunaFishingGoal}): she casts
+ * her rod ({@link LunaHookEntity}), eats what is edible and throws the rest away. Her master can
+ * take the rod or give her a better one in her equipment menu.
  */
 public class LunaEntity extends BaseGirlEntity {
     public static final String ANIMATION_FILE = "cat/cat";
@@ -65,7 +80,11 @@ public class LunaEntity extends BaseGirlEntity {
             .once(Action.COWGIRL_SITTING_INTRO, "sitting_intro")
             .loop(Action.COWGIRL_SITTING_SLOW, "sitting_slow")
             .loop(Action.COWGIRL_SITTING_FAST, "sitting_fast")
-            .once(Action.COWGIRL_SITTING_CUM, "sitting_cum");
+            .once(Action.COWGIRL_SITTING_CUM, "sitting_cum")
+            .once(Action.FISHING_START, "start_fishing")
+            .loop(Action.FISHING_IDLE, "idle_fishing")
+            .once(Action.FISHING_EAT, "eat_fishing")
+            .once(Action.FISHING_THROW_AWAY, "throw_away");
     /** {@code touch_boobs_slow} and {@code touch_boobs_slow1}. */
     private static final AnimTable.Anim[] SLOW = {
             ANIMS.anim("touch_boobs_slow", true), ANIMS.anim("touch_boobs_slow1", true)};
@@ -73,7 +92,13 @@ public class LunaEntity extends BaseGirlEntity {
 
     /** Loops that only end on player input. TOUCH_BOOBS_SLOW ends each cycle to pick a variant. */
     private static final Set<Action> INPUT_LOOPS = EnumSet.of(
-            Action.WAIT_CAT, Action.COWGIRL_SITTING_SLOW, Action.SIT, Action.RIDE, Action.DOWNED);
+            Action.WAIT_CAT, Action.COWGIRL_SITTING_SLOW, Action.SIT, Action.RIDE, Action.DOWNED, Action.FISHING_IDLE);
+    private static final Set<Action> FISHING = EnumSet.of(
+            Action.FISHING_START, Action.FISHING_IDLE, Action.FISHING_EAT, Action.FISHING_THROW_AWAY);
+    private static final EntityDataAccessor<ItemStack> DATA_ROD = SynchedEntityData.defineId(LunaEntity.class, EntityDataSerializers.ITEM_STACK);
+    private static final EntityDataAccessor<ItemStack> DATA_CATCH = SynchedEntityData.defineId(LunaEntity.class, EntityDataSerializers.ITEM_STACK);
+    /** The rod without its float, while that is in the water. */
+    private static final Identifier CAST_ROD_MODEL = Identifier.fromNamespaceAndPath(Fapcraft.MOD_ID, "luna_rod_cast");
 
     private static final RawAnimation IDLE = ANIMS.looping("idle");
     private static final RawAnimation IDLE2 = ANIMS.looping("idle2");
@@ -93,6 +118,138 @@ public class LunaEntity extends BaseGirlEntity {
 
     public LunaEntity(EntityType<? extends LunaEntity> type, Level level) {
         super(type, level);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_ROD, new ItemStack(Items.FISHING_ROD)); // 1.12.2 gave her one too
+        builder.define(DATA_CATCH, ItemStack.EMPTY);
+    }
+
+    @Override
+    protected void registerGoals() {
+        super.registerGoals();
+        this.fishingGoal = new LunaFishingGoal(this);
+        this.goalSelector.addGoal(4, this.fishingGoal);
+    }
+
+    // ------------------------------------------------------------------ fishing
+
+    /** Assigned by {@link #registerGoals}, which runs inside the super constructor: no initializer. */
+    private LunaFishingGoal fishingGoal;
+    /** SERVER: where the float goes. Set by {@link LunaFishingGoal}. */
+    private @Nullable BlockPos castAt;
+    /** CLIENT: whether the catch is in her hand yet, and what is left of it. */
+    private boolean catchVisible;
+    private float catchScale = 1.0F;
+
+    /** SERVER: she goes fishing now if she can. */
+    public void hurryFishing() {
+        this.fishingGoal.hurry();
+    }
+
+    public static boolean isRod(ItemStack stack) {
+        return stack.getItem() instanceof FishingRodItem;
+    }
+
+    @Override
+    protected ItemStack startingWeapon() {
+        return new ItemStack(Items.IRON_AXE);
+    }
+
+    public ItemStack getRod() {
+        return this.entityData.get(DATA_ROD);
+    }
+
+    /** SERVER only. */
+    public void setRod(ItemStack rod) {
+        this.entityData.set(DATA_ROD, rod.copy());
+    }
+
+    public ItemStack getCatch() {
+        return this.entityData.get(DATA_CATCH);
+    }
+
+    public boolean isFishing() {
+        return FISHING.contains(this.getCurrentAction());
+    }
+
+    /** Whoever comes along may interrupt her fishing. */
+    @Override
+    public boolean isCompanionFree() {
+        return super.isCompanionFree() || !this.isInScene() && this.isFishing();
+    }
+
+    /** SERVER: cast the rod; the float flies at the animation's {@code rod_shoot}. */
+    void startFishing(BlockPos water) {
+        this.castAt = water;
+        this.entityData.set(DATA_CATCH, ItemStack.EMPTY);
+        this.setCurrentAction(Action.FISHING_START);
+    }
+
+    /** SERVER: something bit. She eats it if she can. */
+    void reelIn(ItemStack caught) {
+        this.playSound(SoundEvents.FISHING_BOBBER_RETRIEVE, 1.0F, 0.4F / (this.getRandom().nextFloat() * 0.4F + 0.8F));
+        this.entityData.set(DATA_CATCH, caught);
+        this.setCurrentAction(caught.has(DataComponents.FOOD) ? Action.FISHING_EAT : Action.FISHING_THROW_AWAY);
+    }
+
+    private void tickFishing(Action action, int ticks) {
+        if (action == Action.FISHING_START && this.isKeyframe(action, ticks, "rod_shoot") && this.castAt != null) {
+            this.playSound(SoundEvents.FISHING_BOBBER_THROW, 0.5F, 0.4F / (this.getRandom().nextFloat() * 0.4F + 0.8F));
+            LunaHookEntity.cast((ServerLevel) this.level(), this, this.castAt);
+        } else if (action == Action.FISHING_THROW_AWAY && this.isKeyframe(action, ticks, "throw_away")) {
+            Vec3 back = Vec3.directionFromRotation(0.0F, this.getYRot()).scale(-0.2 - 0.1 * this.getRandom().nextDouble());
+            this.level().addFreshEntity(new ItemEntity(this.level(), this.getX(), this.getEyeY() - 0.3, this.getZ(), this.getCatch().copy(),
+                    back.x, 0.2 + 0.1 * this.getRandom().nextDouble(), back.z));
+            this.entityData.set(DATA_CATCH, ItemStack.EMPTY);
+        } else if (action == Action.FISHING_EAT && this.isLastTick(action, ticks)) {
+            this.entityData.set(DATA_CATCH, ItemStack.EMPTY);
+        }
+    }
+
+    @Override
+    public ItemStack shownItem() {
+        Action action = this.getCurrentAction();
+        if (action != Action.FISHING_START && action != Action.FISHING_IDLE) {
+            return super.shownItem();
+        }
+        ItemStack rod = this.getRod().copy();
+        if (action == Action.FISHING_IDLE && !rod.isEmpty()) {
+            rod.set(DataComponents.ITEM_MODEL, CAST_ROD_MODEL);
+        }
+        return rod;
+    }
+
+    @Override
+    public ItemStack shownOffhandItem() {
+        return this.catchVisible && this.isFishing() ? this.getCatch() : ItemStack.EMPTY;
+    }
+
+    @Override
+    public float offhandItemScale() {
+        return this.catchScale;
+    }
+
+    @Override
+    protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean killedByPlayer) {
+        super.dropCustomDeathLoot(level, source, killedByPlayer);
+        if (this.getMaster() != null && !this.getRod().isEmpty()) {
+            this.spawnAtLocation(level, this.getRod().copy()); // her master may have given it to her
+        }
+    }
+
+    @Override
+    protected void addAdditionalSaveData(ValueOutput output) {
+        super.addAdditionalSaveData(output);
+        output.store("Rod", ItemStack.OPTIONAL_CODEC, this.getRod());
+    }
+
+    @Override
+    protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        input.read("Rod", ItemStack.OPTIONAL_CODEC).ifPresent(this::setRod);
     }
 
     @Override
@@ -197,6 +354,7 @@ public class LunaEntity extends BaseGirlEntity {
             case PAYMENT -> TOUCH_BOOBS.equals(this.getSceneId()) ? Action.TOUCH_BOOBS_INTRO : Action.NULL;
             case TOUCH_BOOBS_INTRO -> Action.TOUCH_BOOBS_SLOW;
             case COWGIRL_SITTING_INTRO -> Action.COWGIRL_SITTING_SLOW;
+            case FISHING_START -> Action.FISHING_IDLE;
             default -> super.nextAfter(finished);
         };
     }
@@ -209,6 +367,7 @@ public class LunaEntity extends BaseGirlEntity {
     @Override
     protected void onActionTick(Action action, int ticks) {
         switch (action) {
+            case FISHING_START, FISHING_EAT, FISHING_THROW_AWAY -> this.tickFishing(action, ticks);
             case PAYMENT -> {
                 if (this.isLastTick(action, ticks)) { // paymentDone
                     if (SEX.equals(this.getSceneId())) {
@@ -317,7 +476,7 @@ public class LunaEntity extends BaseGirlEntity {
     /**
      * Port of the 1.12.2 sound listener: sounds, dialogue and the horny meter. The scene steps it
      * made on the client (paymentDone, touch_boobs_introDone, sitting_introDone, fastDone, ...) run
-     * on the server instead. Her fishing cues are not ported with the fishing.
+     * on the server instead.
      */
     @Override
     protected void onKeyframe(String event) {
@@ -341,6 +500,20 @@ public class LunaEntity extends BaseGirlEntity {
                 this.say("luna.dialogue.thankyou");
                 this.randomSound(L + "owo");
             }
+            case "start_fishingDone", "eatingDone", "throw_away" -> {
+                this.catchVisible = false;
+                this.catchScale = 1.0F;
+            }
+            case "renderItem" -> this.catchVisible = true;
+            case "eat" -> {
+                this.randomSound("misc.eat", 0.5F + 0.5F * this.getRandom().nextInt(2));
+                this.catchScale = Math.max(0.0F, this.catchScale - 1.0F / 3.0F);
+            }
+            case "rod_breath" -> this.randomSound(L + "lightbreathing");
+            case "happyOh" -> this.randomSound(L + "happyoh");
+            case "cutenya3" -> this.sound(L + "cutenya", 3);
+            case "huh" -> this.randomSound(L + "huh");
+            case "hmph" -> this.randomSound(L + "hmph");
             case "eatPay" -> this.randomSound("misc.eat", 0.5F + 0.5F * this.getRandom().nextInt(2));
             case "burp" -> this.play(SoundEvents.PLAYER_BURP, 0.5F);
             case "breath" -> this.randomSound(L + "lightbreathing");

@@ -1,7 +1,11 @@
 package com.trolmastercard.sexmod.registry;
 
+import com.trolmastercard.sexmod.item.GirlWandItem;
 import com.trolmastercard.sexmod.Fapcraft;
 import com.trolmastercard.sexmod.item.AlliesLampItem;
+import com.trolmastercard.sexmod.item.DragonStaffItem;
+import com.trolmastercard.sexmod.item.GalathCoinItem;
+import com.trolmastercard.sexmod.item.TribeEggItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.SpawnEggItem;
@@ -31,6 +35,19 @@ public final class ModItems {
 
     public static final DeferredItem<AlliesLampItem> ALLIES_LAMP = ITEMS.registerItem("allies_lamp", AlliesLampItem::new);
 
+    public static final DeferredItem<SpawnEggItem> GALATH_SPAWN_EGG = ITEMS.registerItem(
+            "galath_spawn_egg", SpawnEggItem::new, props -> props.spawnEgg(ModEntities.GALATH.get()));
+
+    public static final DeferredItem<GalathCoinItem> GALATH_COIN = ITEMS.registerItem("galath_coin", GalathCoinItem::new);
+
+    public static final DeferredItem<SpawnEggItem> GOBLIN_SPAWN_EGG = ITEMS.registerItem(
+            "goblin_spawn_egg", SpawnEggItem::new, props -> props.spawnEgg(ModEntities.GOBLIN.get()));
+
+    public static final DeferredItem<TribeEggItem> TRIBE_EGG = ITEMS.registerItem("tribe_egg", TribeEggItem::new);
+    public static final DeferredItem<DragonStaffItem> DRAGON_STAFF = ITEMS.registerItem("dragon_staff", DragonStaffItem::new);
+
+    public static final DeferredItem<GirlWandItem> GIRL_WAND = ITEMS.registerItem("girl_wand", GirlWandItem::new);
+
     private ModItems() {
     }
 
@@ -42,9 +59,15 @@ public final class ModItems {
             event.accept(new ItemStack(SLIME_GIRL_SPAWN_EGG.get()));
             event.accept(new ItemStack(BEE_SPAWN_EGG.get()));
             event.accept(new ItemStack(LUNA_SPAWN_EGG.get()));
+            event.accept(new ItemStack(GALATH_SPAWN_EGG.get()));
+            event.accept(new ItemStack(GOBLIN_SPAWN_EGG.get()));
+            event.accept(new ItemStack(TRIBE_EGG.get()));
         }
         if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
             event.accept(new ItemStack(ALLIES_LAMP.get()));
+            event.accept(new ItemStack(GALATH_COIN.get()));
+            event.accept(new ItemStack(DRAGON_STAFF.get()));
+            event.accept(new ItemStack(GIRL_WAND.get()));
         }
     }
 }

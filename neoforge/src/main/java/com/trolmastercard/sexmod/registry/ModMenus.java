@@ -14,6 +14,10 @@ public final class ModMenus {
     public static final DeferredHolder<MenuType<?>, MenuType<GirlEquipmentMenu>> GIRL_EQUIPMENT = MENUS.register("girl_equipment",
             () -> IMenuTypeExtension.create((id, inventory, extra) -> GirlEquipmentMenu.client(id, inventory)));
 
+    /** Luna's, with her fishing rod. */
+    public static final DeferredHolder<MenuType<?>, MenuType<GirlEquipmentMenu>> LUNA_EQUIPMENT = MENUS.register("luna_equipment",
+            () -> IMenuTypeExtension.create((id, inventory, extra) -> GirlEquipmentMenu.clientWithRod(id, inventory)));
+
     private ModMenus() {
     }
 }

@@ -37,15 +37,16 @@ on modern APIs, and safe to run on a multiplayer server.
   her own scenes, dialogue, sounds and animations.
 - **Goblins:** goblin lairs in the world with the queen on her throne, gold-stealing goblins to
   catch, and goblins to carry on your shoulder and throw.
-- **Kobold tribes:** tribe members that take on tasks, kobold and tribe eggs, and the Dragon
+- **Kobold tribes:** tribe members that take on tasks, the tribe egg, and the Dragon
   Staff to give them orders.
 - **Galath:** her flying boss fight, riding her with boost charges, and her summoning coin.
 - **Companions:** girls follow you, keep a home, wear armor and carry a weapon or bow from
   their equipment screen, fight with you, and go down instead of dying while they have a master.
-- **Items and world:** the sex fire block, the horny potion, houses generated in the world, loot
-  tables, commands and the `sexmod.json` config.
+- **Items and world:** the horny potion, houses generated in the world, loot tables, commands and a
+  config file.
 - **Player-girl forms:** drink the horny potion to play as a girl.
-- **Customization:** the NPC editor wand, custom model loading and downloads, and the guide book.
+- **Customization:** the girl wand with its editor, custom parts and skins from ordinary resource
+  packs, and the guide book.
 
 ### Not carried over
 
@@ -85,22 +86,16 @@ lists every item, where it is in the 1.12.2 source and why, for anyone handling 
 | Companions: follow, home, equipment, armor, combat, downed state | ✅ Done |
 | Ellie: carry scene, cowgirl and missionary at a bed, dress up | ✅ Done |
 | Bed scenes: finding a bed and walking to it (shared by the girls to come) | ✅ Done |
-| Bia: talk, anal and prone doggy at a bed, head pat, strip | ✅ Done (not yet checked in game) |
-| Slime girl: blowjob, doggy, strip, all from her menu | ✅ Done (not yet checked in game; pregnancy not ported) |
-| Bee: her scene from the menu, taming, chest, flight | ✅ Done (not yet checked in game) |
-| Luna (the cat girl), Allie | ⏳ Not started |
-| Goblin and lairs, Kobold tribes, Galath | ⏳ Not started (parts need decisions, see below) |
+| Bia: talk, anal and prone doggy at a bed, head pat, strip | ✅ Done |
+| Slime girl: blowjob, doggy, strip, all from her menu | ✅ Done (pregnancy not ported) |
+| Bee: her scene from the menu, taming, chest, flight | ✅ Done |
+| Luna (the cat girl), Allie | ✅ Done |
+| Goblins and lairs, kobold tribes, Galath | ✅ Done, without scenes |
 | Manglelie, forced scenes | ⛔ Not ported on purpose |
-| Items, sex fire block, horny potion, world generation, loot, commands, config | ⏳ Not started |
-| Player-girl forms, NPC editor wand, custom models, guide book | ⏳ Not started |
+| Items, horny potion, world generation, loot, commands, config | ✅ Done |
+| Player-girl forms, girl wand, custom parts (as resource packs), guide book | ✅ Done |
 
 Known issues and open points:
-- The Allie, Goblin and Galath animation files use a `relative_to` format that GeckoLib 5
-  rejects. They need fixing before those characters can be ported.
-- Galath can only be tamed through a scene that is not ported, so she needs a new way to be
-  befriended. The goblin thief's offer of sex instead of returning stolen gold needs a decision
-  too. Both are described in `CONTENT-EXCLUSIONS.md`.
-- Girls come only from spawn eggs: natural spawns, houses, loot tables and items are not ported.
 - Everything was tested on a GameTest server and a single-player dev client. Nobody has played
   it on a multiplayer server yet, and sounds have not been heard (the build machine has no
   audio).
@@ -124,7 +119,7 @@ The jar needs NeoForge 26.1.2 and GeckoLib 5.5.3 or later.
 
 ## Playing the 1.12.2 release
 
-Until the port is finished, the 1.12.2 version is the one to play. Its source is the
+Until the port has been played more, the 1.12.2 version is the safer choice. Its source is the
 deobfuscated and remapped mod in [`src/`](src/), and the docs for it are in [`docs/`](docs/).
 
 Download the latest `.jar` from the

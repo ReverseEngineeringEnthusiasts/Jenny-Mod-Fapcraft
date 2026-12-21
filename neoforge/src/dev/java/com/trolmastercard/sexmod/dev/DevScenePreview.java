@@ -38,11 +38,16 @@ import org.jspecify.annotations.Nullable;
  */
 @EventBusSubscriber(modid = Fapcraft.MOD_ID)
 public final class DevScenePreview {
-    private static final @Nullable String OPTION = System.getProperty("sexmod.devScene");
+    private static final @Nullable String OPTION = scene();
     private static final String GIRL = System.getProperty("sexmod.devGirl", "jenny");
     /** Menu steps, e.g. {@code talk>anal} for Bia: each is picked once she offers it. */
     private static final String[] STEPS = OPTION == null ? new String[0] : OPTION.split(">");
     private static int step;
+
+    private static @Nullable String scene() {
+        String scene = System.getProperty("sexmod.devScene");
+        return scene != null && scene.endsWith("-tour") ? null : scene; // GalathPreview and the like run those
+    }
     /** Waiting actions of the bed scenes: the player steps up behind her to join. */
     private static final java.util.Set<Action> JOIN_WAITS = java.util.EnumSet.of(
             Action.SITDOWNIDLE, Action.WAIT_CAT, Action.ANAL_WAIT, Action.WAITDOGGY);
