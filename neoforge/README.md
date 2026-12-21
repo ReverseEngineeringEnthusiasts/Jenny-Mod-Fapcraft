@@ -78,7 +78,8 @@ At a glance (December 2026):
 | Luna | Done, scenes from her menu (her idle fishing not ported) |
 | Allie | Done, summoned with her lamp (found in chests) |
 | Galath | Done without scenes: wild boss, peace after the fight, coin, riding (no natural spawning yet) |
-| Goblins, kobold tribes | Not started; to be ported without scenes (`CONTENT-EXCLUSIONS.md`) |
+| Goblins | Done without scenes: theft and chase, carrying and throwing, the queen and her lair |
+| Kobold tribes | Not started; to be ported without scenes (`CONTENT-EXCLUSIONS.md`) |
 | Manglelie, forced scenes, horny potion on NPC girls | Not ported on purpose |
 | The remaining items, commands (5), world generation, natural spawns, `sexmod.json` config, player forms, custom models, guide book | Not started |
 
@@ -154,10 +155,17 @@ Ported:
   her master and carries them: look to steer, forward/back/strafe to move, jump to boost (three
   charges, shown on the HUD). The server moves her from the keys vanilla sends; 1.12.2 let the
   client send her velocity. No sexual content, see `CONTENT-EXCLUSIONS.md`.
+- Goblins (`sexmod:goblin`): each with her own skin, hair, eyes, ears and earrings. A free goblin can
+  be picked up, sits on the player's shoulder (the G key opens her menu there), and can be put down or
+  thrown. A queen sits on a throne in her lair with two guards; every 32000 ticks one goblin sneaks to
+  a player within 100 blocks, takes a gold item and runs. Catch her within 3.5 blocks and she hands
+  it back; otherwise she disappears with it. A gold block as tribute stops the thefts for a while and
+  one guard comes along with the giver. Lairs generate in caves; `/locatenearestgoblinlair` finds the
+  nearest loaded queen. No sexual content, always dressed, see `CONTENT-EXCLUSIONS.md`.
 - Drops: Jenny, Ellie, Bia and the slime girl drop what they did in 1.12.2; Galath drops leather
   (she had no loot table).
 - Tests: `SceneTimingsTest`, `LegacyGeckoAssetsTest` (GeckoLib 5 bakes Jenny's and Ellie's
-  files) and 73 GameTests covering scene flow, hijacking by other players, range, unknown options,
+  files) and 84 GameTests covering scene flow, hijacking by other players, range, unknown options,
   owners, prices, the sneak/jump loop rules, every companion command and its refusals, the
   equipment slot rules, downed/revive, regeneration and a fight, and Ellie's options by
   outfit, the carry loop and its variants, dress up, refusals during a scene, no bed, and both
@@ -168,7 +176,7 @@ Ported:
   Allie's lamp (summon, wishes used, empty lamp, one Allie at a time), the menu step (summoner
   only, only then), the rich wish, both scenes, sending her away and the sand panic; Jenny's
   doggy with and without a bed; Galath's refusals while wild, her sword, balls, guards and knock-out,
-  giving in and making peace, killing her, the coin's owner rules, flying and boosting; chest loot
+  giving in and making peace, killing her, the coin's owner rules, flying and boosting; goblin theft, catching, carrying, throwing, tribute and lair; chest loot
   and drops.
 
 Checked by hand: a dev client under Xvfb (software GL) ran the blowjob scene; screenshots
@@ -206,6 +214,9 @@ The other girls were checked the same way (`-Psexmod.devGirl=<id>`, see `PORTING
 - Galath, `-Psexmod.devScene=galath-tour` (`GalathPreview`): idle, both attacks with guards, the
   knock-out with its stars, handing over the coin, the coin in hand, the summon, and a flight with
   a boost and the HUD. Not checked: riding in first person, and fighting a real survival player.
+- Goblins, `-Psexmod.devScene=goblin-tour` (`GoblinPreview`): the looks, picking up, the shoulder
+  in third and first person, the throw, a caught thief giving the item back, and a lair built with
+  its queen and guards. Not checked: a lair generated naturally in a real world.
 Not checked: sounds, the Bee's chest close up (it is a small box under her arm; the rule that it
 shows only while she is tame and idle is 1.12.2's), Luna's walk/run switch and head pat, Allie's
 lamp in hand, her rich wish and her shrinking, Bia's head pat, and the slime girl's blowjob.
@@ -216,7 +227,7 @@ Not ported yet, or known problems:
 - Player skin tinting is approximated: the rig parts that sampled the skin's unused corner
   use the mod's skin and blush tones from `textures/entity/partner_tint.png`.
 - The horny potion.
-- The goblins, the kobold tribes, the remaining items, world generation, commands, custom
+- The kobold tribes, the remaining items, girl houses, natural spawns, the other commands, custom
   models and the guide book.
 
 Left out on purpose: `CONTENT-EXCLUSIONS.md` lists the 1.12.2 content the port does not carry

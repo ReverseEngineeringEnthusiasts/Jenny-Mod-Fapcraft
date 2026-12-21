@@ -7,12 +7,14 @@ import com.trolmastercard.sexmod.client.render.CoinGeoModel;
 import com.trolmastercard.sexmod.client.render.EnergyBallRenderer;
 import com.trolmastercard.sexmod.client.render.GalathLayer;
 import com.trolmastercard.sexmod.client.render.GirlRenderer;
+import com.trolmastercard.sexmod.client.render.GoblinLayer;
 import com.trolmastercard.sexmod.client.scene.ClientScene;
 import com.trolmastercard.sexmod.client.screen.GirlActionScreen;
 import com.trolmastercard.sexmod.client.screen.GirlEquipmentScreen;
 import com.trolmastercard.sexmod.entity.BaseGirlEntity;
 import com.trolmastercard.sexmod.client.render.LampGeoModel;
 import com.trolmastercard.sexmod.entity.GalathEntity;
+import com.trolmastercard.sexmod.entity.GoblinEntity;
 import com.trolmastercard.sexmod.item.AlliesLampItem;
 import com.trolmastercard.sexmod.item.GalathCoinItem;
 import com.trolmastercard.sexmod.registry.ModEntities;
@@ -83,6 +85,12 @@ public final class FapcraftClient {
         event.registerEntityRenderer(ModEntities.GALATH.get(), context -> {
             GirlRenderer<GalathEntity> renderer = new GirlRenderer<>(context, "galath", new GirlGeoModel<>("galath", "galath", "galath"), ArmorBones.NONE);
             renderer.addLayer(GalathLayer::new);
+            return renderer;
+        });
+        // Goblins are always dressed; the nude model does not ship.
+        event.registerEntityRenderer(ModEntities.GOBLIN.get(), context -> {
+            GirlRenderer<GoblinEntity> renderer = new GirlRenderer<>(context, "goblin", new GirlGeoModel<>("goblin", "armored", "armored"), ArmorBones.GOBLIN);
+            renderer.addLayer(GoblinLayer::new);
             return renderer;
         });
         event.registerEntityRenderer(ModEntities.ENERGY_BALL.get(), EnergyBallRenderer::new);

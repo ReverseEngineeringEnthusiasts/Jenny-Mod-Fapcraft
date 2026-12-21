@@ -16,9 +16,11 @@ public final class ModRegistries {
         ModItems.ITEMS.register(modBus);
         ModSounds.SOUNDS.register(modBus);
         ModMenus.MENUS.register(modBus);
+        ModFeatures.FEATURES.register(modBus);
         modBus.addListener(ModEntities::registerAttributes);
         modBus.addListener(ModItems::addToCreativeTabs);
         modBus.addListener(ModNetwork::register);
+        NeoForge.EVENT_BUS.addListener(ModCommands::register);
         NeoForge.EVENT_BUS.addListener(LunaEntity::onEntityJoinLevel);
     }
 }

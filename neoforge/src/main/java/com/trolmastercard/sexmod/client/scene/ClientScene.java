@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.trolmastercard.sexmod.Fapcraft;
 import com.trolmastercard.sexmod.entity.Action;
 import com.trolmastercard.sexmod.entity.BaseGirlEntity;
+import com.trolmastercard.sexmod.entity.GoblinEntity;
 import com.trolmastercard.sexmod.entity.SceneFx;
 import com.trolmastercard.sexmod.entity.SceneInput;
 import com.trolmastercard.sexmod.mixin.ClientInputAccessor;
@@ -53,6 +54,9 @@ public final class ClientScene implements SceneFx {
     private static final KeyMapping.Category CATEGORY = new KeyMapping.Category(Identifier.fromNamespaceAndPath(Fapcraft.MOD_ID, "main"));
     public static final KeyMapping LEAVE_SCENE = new KeyMapping("key.sexmod.leave_scene", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, CATEGORY);
 
+    /** 1.12.2's G key: what to do with the goblin on your shoulder. */
+    public static final KeyMapping GOBLIN_MENU = new KeyMapping("key.sexmod.goblin_menu", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_G, CATEGORY);
+
     /** Entity ids of players currently drawn inside a girl's rig; their own model is hidden. */
     private final IntSet hiddenPlayers = new IntOpenHashSet();
     private int fasterCooldown;
@@ -66,6 +70,7 @@ public final class ClientScene implements SceneFx {
         modBus.addListener(RegisterKeyMappingsEvent.class, event -> {
             event.registerCategory(CATEGORY);
             event.register(LEAVE_SCENE);
+            event.register(GOBLIN_MENU);
         });
         modBus.addListener(RegisterGuiLayersEvent.class, event -> {
             event.registerAboveAll(Identifier.fromNamespaceAndPath(Fapcraft.MOD_ID, "horny_meter"),
@@ -145,6 +150,13 @@ public final class ClientScene implements SceneFx {
             HornyMeter.hide();
             ScenePov.clear();
             return;
+        }
+
+        while (GOBLIN_MENU.consumeClick()) {
+            GoblinEntity goblin = GoblinEntity.carriedBy(player);
+            if (goblin != null && minecraft.screen == null && goblin.refusalFor(player) == null) {
+                BaseGirlEntity.openActionScreen.accept(goblin);
+            }
         }
 
         BaseGirlEntity sceneGirl = null;

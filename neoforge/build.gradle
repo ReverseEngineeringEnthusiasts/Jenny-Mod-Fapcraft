@@ -143,7 +143,7 @@ abstract class MigrateLegacyAssets extends DefaultTask {
         File base = new File(out, 'assets/sexmod')
 
         // Content the port leaves out does not ship either (CONTENT-EXCLUSIONS.md, "Assets").
-        def excludedFiles = ['**/manglelie/**', '**/manglelie*', '**/galath_con_mang*', '**/escape_minigame_ui*']
+        def excludedFiles = ['**/manglelie/**', '**/manglelie*', '**/galath_con_mang*', '**/escape_minigame_ui*', '**/goblin/goblin.geo.json']
         def excludedAnimations = [
                 galath: ~/animation\.(shared\.bed_|galath\.(corrupt_|rape|hug_mang|double_holding|pussy_licking|masterbat)).*/,
                 goblin: ~/animation\.goblin\.(breeding_|paizuri_|nelson_|jump_\d|catch_\dpersonBj).*/,
@@ -168,6 +168,8 @@ abstract class MigrateLegacyAssets extends DefaultTask {
         }
         fs.copy { from(new File(src, 'textures')); exclude '**/*.txt'; exclude excludedFiles; into(new File(base, 'textures')) }
         fs.copy { from(new File(src, 'sounds')); include '**/*.ogg'; into(new File(base, 'sounds')) }
+        // Buildings; the game's data fixers update them from 1.12.2 when they load. alex and ssa were never placed.
+        fs.copy { from(new File(src, 'structures')); include '*.nbt'; exclude 'alex.nbt', 'ssa.nbt'; into(new File(out, 'data/sexmod/structure')) }
         // 1.12.2 subtitles were bare words with no translations; drop them rather than log errors.
         def sounds = new groovy.json.JsonSlurper().parse(new File(src, 'sounds.json'), 'UTF-8')
         sounds.values().each { it.remove('subtitle') }

@@ -42,7 +42,7 @@ public class WeaponLayer<T extends BaseGirlEntity, R extends GeoRenderState> ext
         ItemStack stack = switch (girl.getAttackMode()) {
             case 1 -> girl.getItemBySlot(GirlEquipment.WEAPON.slot);
             case 2 -> girl.getItemBySlot(GirlEquipment.BOW.slot);
-            default -> ItemStack.EMPTY;
+            default -> girl.shownItem();
         };
         if (stack.isEmpty()) {
             return List.of();

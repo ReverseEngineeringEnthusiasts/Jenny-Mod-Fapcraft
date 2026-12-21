@@ -1,5 +1,6 @@
 package com.trolmastercard.sexmod.client.render;
 
+import com.geckolib.constant.DataTickets;
 import com.geckolib.renderer.GeoEntityRenderer;
 import com.geckolib.renderer.base.GeoRenderState;
 import com.trolmastercard.sexmod.Fapcraft;
@@ -7,6 +8,9 @@ import com.trolmastercard.sexmod.entity.BaseGirlEntity;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -43,6 +47,13 @@ public class GirlRenderer<T extends BaseGirlEntity> extends GeoEntityRenderer<T,
     public void addRenderData(T girl, @Nullable Void relatedObject, LivingEntityRenderState renderState, float partialTick) {
         // GeckoLib mixes GeoRenderState into every EntityRenderState at runtime.
         ((GeoRenderState) renderState).addGeckolibData(GirlGeoModel.DRESSED, girl.isDressed());
+        Player carrier = girl.attachedTo();
+        if (carrier != null) { // exactly on them, whichever of the two ticked first
+            renderState.x = Mth.lerp(partialTick, carrier.xOld, carrier.getX());
+            renderState.y = Mth.lerp(partialTick, carrier.yOld, carrier.getY());
+            renderState.z = Mth.lerp(partialTick, carrier.zOld, carrier.getZ());
+            ((GeoRenderState) renderState).addGeckolibData(DataTickets.POSITION, new Vec3(renderState.x, renderState.y, renderState.z));
+        }
     }
 
     /** The girl stays visible while the camera sits inside her rig's partner head. */

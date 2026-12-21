@@ -68,6 +68,14 @@ public record ArmorBones(Map<EquipmentSlot, List<String>> armor, Map<EquipmentSl
                     EquipmentSlot.CHEST, List.of("boobsFlesh", "cloth"),
                     EquipmentSlot.LEGS, List.of("fleshL", "fleshR", "vagina", "curvesL", "curvesR", "kneeL", "kneeR", "cloth")));
 
+    /** From 1.12.2's {@code GoblinNpcModel}; {@link GoblinLayer} draws her body and always leaves out what the clothes cover. */
+    public static final ArmorBones GOBLIN = new ArmorBones(
+            Map.of(
+                    EquipmentSlot.CHEST, List.of("armorBoobL", "armorBoobR"),
+                    EquipmentSlot.LEGS, List.of("armorCheekR", "armorCheekL", "armorLegL", "armorLegR", "armorShinL", "armorShinR", "armorTorso"),
+                    EquipmentSlot.FEET, List.of("armorFootL", "armorFootR")),
+            Map.of());
+
     public List<String> armor(EquipmentSlot slot) {
         return this.armor.getOrDefault(slot, List.of());
     }

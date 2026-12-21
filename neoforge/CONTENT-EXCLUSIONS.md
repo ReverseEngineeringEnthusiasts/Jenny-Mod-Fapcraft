@@ -214,6 +214,18 @@ carrying a goblin on the shoulder. Decided December 2026: only those are ported.
 
 The player form's `anal`/`paizuri` owner commands are not ported either: goblins have no scenes.
 
+### What the port does instead
+
+- Goblins are always dressed: she wears leather armor that never drops, `GoblinLayer` draws her
+  chest as part of the leather top and never draws what the armor covers, and the nude model
+  (`goblin.geo.json`) is not in the jar.
+- The queen takes a tribute instead of giving "rewards": one gold block, picked from her menu, and
+  one of her guards joins the giver as a companion. The thefts stop for a while.
+- A caught thief says "fine, take ur stupid... thing back!" and hands the item over. The "or use
+  me" line is gone.
+- The pregnancy (`PREGNANT`, 8400 ticks, new goblins afterwards) came only from the ambush and is
+  dropped with it.
+
 ## Bee: redesigned as opt-in
 
 **What (1.12.2).** `handleBeeIdle`: a wild, masterless bee counts `hornyTimer` up (starting at

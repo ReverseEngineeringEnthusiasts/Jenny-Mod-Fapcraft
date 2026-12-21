@@ -46,7 +46,7 @@ public final class DevScenePreview {
 
     private static @Nullable String scene() {
         String scene = System.getProperty("sexmod.devScene");
-        return "galath-tour".equals(scene) ? null : scene; // GalathPreview runs that one
+        return scene != null && scene.endsWith("-tour") ? null : scene; // GalathPreview and the like run those
     }
     /** Waiting actions of the bed scenes: the player steps up behind her to join. */
     private static final java.util.Set<Action> JOIN_WAITS = java.util.EnumSet.of(

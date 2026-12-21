@@ -583,6 +583,16 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         return this.getCurrentAction().hasPlayer ? this.getPartner() : null;
     }
 
+    /** The player she is drawn on, e.g. a goblin on a shoulder; null for every girl that stands by herself. */
+    public @Nullable Player attachedTo() {
+        return null;
+    }
+
+    /** What she holds outside of fights. */
+    public ItemStack shownItem() {
+        return ItemStack.EMPTY;
+    }
+
     public boolean isPartner(Player player) {
         return this.entityData.get(DATA_PARTNER) == player.getId();
     }

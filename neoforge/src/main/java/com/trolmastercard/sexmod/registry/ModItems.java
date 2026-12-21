@@ -37,6 +37,9 @@ public final class ModItems {
 
     public static final DeferredItem<GalathCoinItem> GALATH_COIN = ITEMS.registerItem("galath_coin", GalathCoinItem::new);
 
+    public static final DeferredItem<SpawnEggItem> GOBLIN_SPAWN_EGG = ITEMS.registerItem(
+            "goblin_spawn_egg", SpawnEggItem::new, props -> props.spawnEgg(ModEntities.GOBLIN.get()));
+
     private ModItems() {
     }
 
@@ -49,6 +52,7 @@ public final class ModItems {
             event.accept(new ItemStack(BEE_SPAWN_EGG.get()));
             event.accept(new ItemStack(LUNA_SPAWN_EGG.get()));
             event.accept(new ItemStack(GALATH_SPAWN_EGG.get()));
+            event.accept(new ItemStack(GOBLIN_SPAWN_EGG.get()));
         }
         if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
             event.accept(new ItemStack(ALLIES_LAMP.get()));

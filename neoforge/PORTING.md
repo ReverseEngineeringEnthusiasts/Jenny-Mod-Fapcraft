@@ -265,8 +265,20 @@ animation (not ported: 1.12.2 faked the item use count), the run animation thres
    - Set head and body yaw after `snapTo`, or the client shows her turned to yaw 0.
    - 26.1 loads every file under `data/<ns>/loot_modifiers/`; there is no index file.
    - Preview Galath with `-Psexmod.devScene=galath-tour`.
-2. Goblin (queen, lair, throw) and the Kobold tribes (`docs/systems/tribe-system.md`), both without
-   scenes (`CONTENT-EXCLUSIONS.md`).
+2. Goblins: done, without scenes (`CONTENT-EXCLUSIONS.md`).
+   - `GoblinEntity` has roles (FREE, QUEEN, GUARD, THIEF) and runs its own goals. Her look is packed
+     into `DATA_VARIANT` (`GoblinLook`).
+   - GeckoLib cannot tint single bones: `GoblinLayer` skips the body in the main pass and emits it
+     again, sorted by colour.
+   - A girl drawn on a player (the shoulder): override `attachedTo()`; `GirlRenderer` then draws
+     her at that player's position. An item in her hand outside fights: `shownItem()`.
+   - `GoblinLairFeature` (`ModFeatures`, `data/sexmod/worldgen`, a biome modifier) looks for a cave
+     floor at y bottom+8..60 in half of the chunks and places the 1.12.2 template. 26.1 reads the
+     old `.nbt` files as they are (copied to `data/sexmod/structure`).
+   - GameTests: neighbours in a batch are about 6 blocks apart, so discard only your own entities,
+     and keep things that fly close by (further chunks may not tick yet).
+   - Preview with `-Psexmod.devScene=goblin-tour`.
+   Next: the Kobold tribes (`docs/systems/tribe-system.md`), also without scenes.
 3. Items, the sex fire block, the horny potion (it skips payment), world generation
    (`docs/systems/worldgen-config.md`; the old `.nbt` structures are in the 1.12.2 assets),
    commands (`docs/systems/commands.md`) and the `sexmod.json` config.

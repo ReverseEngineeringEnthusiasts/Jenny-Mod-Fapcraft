@@ -1,11 +1,11 @@
 # Handoff: where the port stands and how to continue
 
-Last updated: 2026-12-21, after chest loot and Galath.
+Last updated: 2026-12-21, after the goblins.
 
 ## State
 
 - Branch `claude/great-cori-m3qb8z`.
-- `./gradlew build runGameTestServer` reports "All 74 required tests passed" (73 mod GameTests +
+- `./gradlew build runGameTestServer` reports "All 85 required tests passed" (84 mod GameTests +
   1 external).
 - Ported girls: Jenny, Ellie, Bia, the slime girl (`sexmod:slime_girl`), Bee (`sexmod:bee`),
   Luna (`sexmod:luna`). Each has a spawn egg in the Spawn Eggs tab. Allie (`sexmod:allie`) is
@@ -16,7 +16,8 @@ Last updated: 2026-12-21, after chest loot and Galath.
   `devGirl` for every girl, multi-step options (`talk>anal`), shot/camera/faster ticks, and the
   `fly` and `tame` modes (`PORTING.md`, "How to check things").
 - Galath (`sexmod:galath`) is a wild boss with a coin and no scenes.
-- Not started: goblins, kobold tribes, and everything under "What is left" below.
+- Goblins (`sexmod:goblin`): theft, chase, carrying, throwing, the queen and her lair. No scenes.
+- Not started: kobold tribes, and everything under "What is left" below.
 
 ## Decisions made (December 2026)
 
@@ -55,8 +56,7 @@ stop. Leave out everything `CONTENT-EXCLUSIONS.md` excludes. Record anything new
 What is left, in this order, one commit per milestone, with GameTests and a preview of each new
 character:
 
-1. **Goblins** without scenes: the theft, the chase, giving the item back, carrying and throwing,
-   the queen and her lair (world generation, `/locatenearestgoblinlair`).
+1. **Goblins**: done.
 2. **Kobold tribes** without scenes: tribe egg, leader, tasks, combat, Dragon Staff.
 3. **World**: girl houses, natural spawns (slime girl in swamps, Bee in forests, Galath in place of
    some wither skeletons and blazes), the config, commands and the remaining items.
