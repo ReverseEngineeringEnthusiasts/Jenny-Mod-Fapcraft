@@ -309,6 +309,14 @@ animation (not ported: 1.12.2 faked the item use count), the run animation thres
      non-spreading fire (nothing in the port uses it), `/futa` and the developer commands.
    - Preview with `-Psexmod.devScene=house-tour`. Worldgen tests can run a real
      `NoiseBasedChunkGenerator` in the flat GameTest world, in parallel (`WorldGameTests.places`).
+   Luna's fishing and the slime girl's hopping: done.
+   - `LunaFishingGoal` finds the water and the spot, `LunaEntity` runs the actions, `LunaHookEntity`
+     is the float (never hooks players or animals, unlike 1.12.2) and rolls the loot. The rod is
+     synced data, not an equipment slot; her menu is `ModMenus.LUNA_EQUIPMENT` with a seventh slot.
+   - A goal with `requiresUpdateEveryTick` still ticks once after its condition ends: check it in `tick`.
+   - Template blocks that cross a chunk border: `GirlHousePiece.connect` explains why the known-shape
+     flag is set and shapes are joined afterwards.
+   - Preview with `-Psexmod.devScene=idle-tour`.
 4. Player-girl forms, the NPC editor wand and custom models (`docs/systems/custom-models.md`),
    and the guide book.
 

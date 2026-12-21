@@ -1,5 +1,12 @@
 package com.trolmastercard.sexmod.gametest;
 
+import net.minecraft.world.level.block.Blocks;
+import com.trolmastercard.sexmod.menu.GirlEquipmentMenu;
+import com.trolmastercard.sexmod.entity.LunaHookEntity;
+import org.jspecify.annotations.Nullable;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.core.component.DataComponents;
 import com.trolmastercard.sexmod.entity.Action;
 import com.trolmastercard.sexmod.entity.GirlOption;
 import com.trolmastercard.sexmod.entity.LunaEntity;
@@ -34,6 +41,9 @@ final class LunaGameTests {
         test("luna_head_pat", 200, LunaGameTests::headPat);
         test("luna_sex_needs_a_bed", 260, LunaGameTests::needsABed);
         test("luna_sex_at_bed", 800, EllieGameTests.BEDS, LunaGameTests::sexAtBed);
+        test("luna_goes_fishing", 900, "luna_goes_fishing", LunaGameTests::fishing);
+        test("luna_fishing_is_interrupted", 400, "luna_fishing_is_interrupted", LunaGameTests::fishingInterrupted);
+        test("luna_rod_slot", 40, LunaGameTests::rodSlot);
         test("luna_creepers_avoid_her", 20, LunaGameTests::creepersAvoidHer);
     }
 
@@ -41,6 +51,101 @@ final class LunaGameTests {
         LunaEntity luna = helper.spawn(ModEntities.LUNA.get(), new Vec3(0.5, 1, 0.5));
         luna.setNoAi(!ai);
         return luna;
+    }
+
+    private static final int POOL_FROM = 4, POOL_TO = 8;
+
+    /** A pool three blocks deep, sunk into a stone platform, a few blocks from Luna. */
+    private static LunaEntity lunaAtPool(GameTestHelper helper) {
+        for (int x = -3; x <= POOL_TO + 1; x++) {
+            for (int z = -4; z <= 4; z++) {
+                boolean pool = x >= POOL_FROM && x <= POOL_TO && Math.abs(z) < 3;
+                for (int y = 0; y <= 3; y++) {
+                    helper.setBlock(new BlockPos(x, y, z), pool && y > 0 ? Blocks.WATER : Blocks.STONE);
+                }
+            }
+        }
+        LunaEntity luna = helper.spawn(ModEntities.LUNA.get(), new Vec3(0.5, 4, 0.5));
+        helper.onEachTick(() -> {
+            if (luna.getCurrentAction() == Action.NULL && helper.getTick() < 200) {
+                luna.hurryFishing(); // the chunks may still be loading when she first looks
+            }
+        });
+        return luna;
+    }
+
+    private static void dry(GameTestHelper helper, LunaEntity luna, ServerPlayer... players) {
+        luna.discard();
+        for (int y = 3; y >= 0; y--) {
+            for (int x = -3; x <= POOL_TO + 1; x++) {
+                for (int z = -4; z <= 4; z++) {
+                    helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+                }
+            }
+        }
+        done(helper, players);
+    }
+
+    private static @Nullable LunaHookEntity hook(GameTestHelper helper, LunaEntity luna) {
+        return helper.getLevel().getEntities(ModEntities.LUNA_HOOK.get(), hook -> hook.getLuna() == luna).stream().findFirst().orElse(null);
+    }
+
+    private static void fishing(GameTestHelper helper) {
+        LunaEntity luna = lunaAtPool(helper);
+        await(helper, 200, "her casting", state(helper, luna), () -> luna.getCurrentAction() == Action.FISHING_START, () ->
+                await(helper, 100, "the float", state(helper, luna), () -> luna.getCurrentAction() == Action.FISHING_IDLE && hook(helper, luna) != null, () -> {
+                    LunaHookEntity hook = hook(helper, luna);
+                    Vec3 at = helper.relativeVec(hook.position());
+                    helper.assertTrue(at.x > POOL_FROM && at.x < POOL_TO + 1 && Math.abs(at.y - 3.75) < 0.5, "it swims in the pool, at " + at);
+                    helper.assertTrue(LunaEntity.isRod(luna.shownItem()), "she holds her rod");
+                    hook.hurry();
+                    await(helper, 40, "a catch", state(helper, luna), () -> luna.getCurrentAction() == Action.FISHING_EAT || luna.getCurrentAction() == Action.FISHING_THROW_AWAY, () -> {
+                        ItemStack caught = luna.getCatch().copy();
+                        boolean eats = luna.getCurrentAction() == Action.FISHING_EAT;
+                        helper.assertTrue(!caught.isEmpty() && eats == caught.has(DataComponents.FOOD), "she eats food and throws the rest away: " + caught);
+                        await(helper, 200, "the next cast", state(helper, luna), () -> luna.getCurrentAction() == Action.FISHING_START, () -> {
+                            var drops = helper.getLevel().getEntitiesOfClass(ItemEntity.class, luna.getBoundingBox().inflate(4.0), item -> item.getItem().is(caught.getItem()));
+                            helper.assertTrue(drops.isEmpty() == eats, "only what she cannot eat is left: " + drops);
+                            drops.forEach(ItemEntity::discard);
+                            helper.assertTrue(luna.getCatch().isEmpty() && hook(helper, luna) == null, "hand and line are empty again");
+                            dry(helper, luna);
+                        });
+                    });
+                }));
+    }
+
+    /** Players can talk to her while she fishes, and a master ends it. */
+    private static void fishingInterrupted(GameTestHelper helper) {
+        LunaEntity luna = lunaAtPool(helper);
+        await(helper, 300, "the float", state(helper, luna), () -> luna.getCurrentAction() == Action.FISHING_IDLE && hook(helper, luna) != null, () -> {
+            ServerPlayer player = player(helper, 1.0);
+            player.setPos(luna.position().add(0.0, 0.0, 1.0));
+            luna.handleActionRequest(player, LunaEntity.HEAD_PAT);
+            helper.assertTrue(luna.getCurrentAction() == Action.HEAD_PAT && luna.isPartner(player), "a head pat instead");
+            helper.runAfterDelay(3, () -> {
+                helper.assertTrue(luna.getCurrentAction() == Action.HEAD_PAT, "the head pat goes on, not " + luna.getCurrentAction());
+                helper.assertTrue(hook(helper, luna) == null, "the line is gone");
+                dry(helper, luna, player);
+            });
+        });
+    }
+
+    private static void rodSlot(GameTestHelper helper) {
+        LunaEntity luna = luna(helper, false);
+        ServerPlayer player = player(helper, 1.0);
+        luna.setMaster(player.getUUID());
+        GirlEquipmentMenu menu = GirlEquipmentMenu.server(1, player.getInventory(), luna);
+        Slot rod = menu.getSlot(menu.slots.size() - 1);
+        helper.assertTrue(menu.hasRod() && rod.getItem().is(Items.FISHING_ROD), "she starts with a rod");
+        helper.assertFalse(rod.mayPlace(new ItemStack(Items.STICK)), "only rods fit");
+        menu.quickMoveStack(player, rod.index);
+        helper.assertTrue(luna.getRod().isEmpty() && player.getInventory().contains(new ItemStack(Items.FISHING_ROD)), "the player can take it");
+        player.getInventory().clearContent();
+        player.getInventory().setItem(9, new ItemStack(Items.FISHING_ROD));
+        menu.quickMoveStack(player, GirlEquipmentMenu.GIRL_SLOTS);
+        helper.assertTrue(LunaEntity.isRod(luna.getRod()) && player.getInventory().isEmpty(), "and give it back");
+        luna.discard();
+        done(helper, player);
     }
 
     private static GirlOption option(LunaEntity luna, ServerPlayer player, String id) {

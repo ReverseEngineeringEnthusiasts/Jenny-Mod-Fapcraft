@@ -1,11 +1,11 @@
 # Handoff: where the port stands and how to continue
 
-Last updated: 2026-12-21, after the world milestone.
+Last updated: 2026-12-21, after the gaps milestone.
 
 ## State
 
 - Branch `claude/great-cori-m3qb8z`.
-- `./gradlew build runGameTestServer` reports "All 109 required tests passed" (108 mod GameTests +
+- `./gradlew build runGameTestServer` reports "All 113 required tests passed" (112 mod GameTests +
   1 external).
 - Ported girls: Jenny, Ellie, Bia, the slime girl (`sexmod:slime_girl`), Bee (`sexmod:bee`),
   Luna (`sexmod:luna`). Each has a spawn egg in the Spawn Eggs tab. Allie (`sexmod:allie`) is
@@ -60,7 +60,7 @@ character:
 1. **Goblins**: done.
 2. **Kobold tribes**: done.
 3. **World**: done.
-4. **Gaps**: Luna's fishing, the slime girl's hopping.
+4. **Gaps**: done.
 5. **Player forms**, custom models, the NPC editor wand and the guide book.
 
 Commit on the designated branch with the required trailer, and push. Open a pull request only
@@ -76,13 +76,10 @@ when asked.
   preview (deepthroat 180/30, reverse cowgirl now 180/20); the shrink speed (0.03 per tick;
   1.12.2 shrank 0.01 per frame) was not. 1.12.2 used a wish even when she panicked over sand; the port does the same.
 
-- Luna, not ported: her idle fishing (the `luna_hook` entity, `LunaRodItem`, the rod slot in her
-  equipment menu, the catch she eats or throws away; actions `FISHING_*`). Her default iron axe
+- Luna: Her default iron axe
   is not given either (no port girl gets 1.12.2's starting weapon yet). Her `turnPartner(180, 0)`
   for the sitting scene follows 1.12.2's yaw; the pitch 0 looked right in the preview.
 
-- Slime girl, not ported: her pregnancy, the wild slime it produces and its growing up into a
-  new slime girl, and her hopping (she walks with the player-form walk animation).
 - Girl houses were built in tests and the preview, and their places were searched with the real
   overworld generator, but nobody has walked to one in a generated world.
 - Bee: 1.12.2 ran a coin flip after the scene and kept the flag. The port does the same. A tame

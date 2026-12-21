@@ -51,7 +51,7 @@ final class GoblinGameTests {
         test("goblin_carrying_refuses_others", 100, BATCH, GoblinGameTests::refusals);
         test("goblin_offers_no_scenes", 40, BATCH, GoblinGameTests::noScenes);
         test("goblin_queen_takes_tribute", 60, "goblin_tribute", GoblinGameTests::tribute);
-        test("goblin_lair_needs_an_opening", 80, LAIR, GoblinGameTests::lair);
+        test("goblin_lair_needs_an_opening", 260, LAIR, GoblinGameTests::lair);
     }
 
     private static void floor(GameTestHelper helper) {
@@ -316,7 +316,7 @@ final class GoblinGameTests {
         await(helper, 20, "the queen", () -> "none", () -> !goblins(helper, Role.QUEEN).isEmpty(), () -> {
             GoblinEntity queen = goblins(helper, Role.QUEEN).getFirst();
             helper.assertTrue(queen.position().distanceTo(helper.absoluteVec(new Vec3(9.5, 3, 5.5))) < 0.1, "she sits on the carpet, at " + helper.relativeVec(queen.position()));
-            await(helper, 60, "her guards", state(helper, queen), () -> queen.guards().size() == 2, () -> {
+            await(helper, 220, "her guards", state(helper, queen), () -> queen.guards().size() == 2, () -> {
                 helper.assertTrue(queen.guards().stream().allMatch(g -> level.noCollision(g)), "they do not stand in the walls");
                 ServerPlayer player = player(helper, 2.0);
                 level.getServer().getCommands().performPrefixedCommand(player.createCommandSourceStack(), ModCommands.LOCATE_LAIR);

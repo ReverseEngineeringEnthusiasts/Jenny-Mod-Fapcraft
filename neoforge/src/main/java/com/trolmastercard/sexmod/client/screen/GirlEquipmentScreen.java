@@ -17,6 +17,9 @@ public class GirlEquipmentScreen extends AbstractContainerScreen<GirlEquipmentMe
     private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(Fapcraft.MOD_ID, "textures/gui/girlinventory.png");
     private static final int U = 33;
     private static final int V = 16;
+    /** The background with a seventh slot, for Luna's rod. */
+    private static final int ROD_U = 80;
+    private static final int ROD_V = 142;
 
     public GirlEquipmentScreen(GirlEquipmentMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title, 176, 114);
@@ -25,7 +28,7 @@ public class GirlEquipmentScreen extends AbstractContainerScreen<GirlEquipmentMe
     @Override
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         super.extractBackground(graphics, mouseX, mouseY, partialTick);
-        graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, this.leftPos, this.topPos, U, V, this.imageWidth, this.imageHeight, 256, 256);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, this.leftPos, this.topPos, this.menu.hasRod() ? ROD_U : U, this.menu.hasRod() ? ROD_V : V, this.imageWidth, this.imageHeight, 256, 256);
     }
 
     @Override

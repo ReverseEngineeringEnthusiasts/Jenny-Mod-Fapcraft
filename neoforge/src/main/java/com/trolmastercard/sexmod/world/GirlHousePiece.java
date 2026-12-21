@@ -50,7 +50,7 @@ public class GirlHousePiece extends TemplateStructurePiece {
 
     private static StructurePlaceSettings settings() {
         // the girl is spawned below; the templates' own entities are leftovers from building them
-        return new StructurePlaceSettings().setIgnoreEntities(true)
+        return new StructurePlaceSettings().setIgnoreEntities(true).setKnownShape(true) // see connect
                 .addProcessor(BlockIgnoreProcessor.STRUCTURE_BLOCK)
                 .setLiquidSettings(LiquidSettings.IGNORE_WATERLOGGING);
     }
@@ -73,6 +73,7 @@ public class GirlHousePiece extends TemplateStructurePiece {
     public void postProcess(WorldGenLevel level, StructureManager structures, ChunkGenerator generator, RandomSource random, BoundingBox chunkBB, ChunkPos chunkPos, BlockPos reference) {
         super.postProcess(level, structures, generator, random, chunkBB, chunkPos, reference); // resets the bounding box
         this.coverFoundation();
+        this.connect(level, chunkBB);
         if (!this.onWater) {
             this.fillBelow(level, chunkBB);
         }
@@ -84,6 +85,24 @@ public class GirlHousePiece extends TemplateStructurePiece {
             entity.setYBodyRot(entity.getYRot());
             entity.setHome(BlockPos.containing(spot));
             level.addFreshEntityWithPassengers(entity);
+        }
+    }
+
+    /**
+     * Joins fences, panes and stairs, whose shapes 1.12.2 templates do not hold. The template code
+     * would do this too, but it removes a bed whose other half is in a chunk that comes later.
+     */
+    private void connect(WorldGenLevel level, BoundingBox chunkBB) {
+        BoundingBox box = this.template.getBoundingBox(this.placeSettings, this.templatePosition);
+        for (BlockPos pos : BlockPos.betweenClosed(Math.max(box.minX(), chunkBB.minX() - 1), box.minY(), Math.max(box.minZ(), chunkBB.minZ() - 1),
+                Math.min(box.maxX(), chunkBB.maxX() + 1), box.maxY(), Math.min(box.maxZ(), chunkBB.maxZ() + 1))) {
+            BlockState state = level.getBlockState(pos);
+            if (!state.isAir()) {
+                BlockState joined = Block.updateFromNeighbourShapes(state, level, pos);
+                if (joined != state && joined.is(state.getBlock())) {
+                    level.setBlock(pos, joined, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                }
+            }
         }
     }
 

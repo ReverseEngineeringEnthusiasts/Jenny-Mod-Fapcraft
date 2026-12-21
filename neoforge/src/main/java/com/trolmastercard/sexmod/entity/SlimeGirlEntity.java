@@ -6,6 +6,7 @@ import com.geckolib.animation.RawAnimation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import org.jspecify.annotations.Nullable;
@@ -29,9 +30,8 @@ import java.util.Set;
  * {@code CONTENT-EXCLUSIONS.md}); walking near her does nothing. Her doggy scene plays on the slime
  * bed of her own rig, as in 1.12.2, so it needs no real bed.
  * <p>
- * Not ported yet: her pregnancy, the wild slime she gives birth to and its growing up into a new
- * slime girl, her hopping (she walks with the player-form walk animation), natural spawning in
- * swamps. She has no voice and no lines, does not show her name and, as in 1.12.2, offers no
+ * She gets around by hopping ({@link SlimeHopGoal}). Her pregnancy and what came of it are not ported
+ * ({@code CONTENT-EXCLUSIONS.md}). She has no voice and no lines, does not show her name and, as in 1.12.2, offers no
  * companion commands.
  */
 public class SlimeGirlEntity extends BaseGirlEntity {
@@ -63,6 +63,9 @@ public class SlimeGirlEntity extends BaseGirlEntity {
 
     private static final RawAnimation IDLE = ANIMS.looping("idle");
     private static final RawAnimation WALK = ANIMS.looping("walk");
+    /** {@link #getVariant()} while she hops: 1.12.2's {@code SlimeEntityState}. */
+    static final int HOP_NONE = 0, HOP_START = 1, HOP_AIR = 2, HOP_END = 3;
+    private static final RawAnimation JUMP_START = ANIMS.playing("jumpstart"), JUMP_AIR = ANIMS.looping("jumpair"), JUMP_END = ANIMS.playing("jumpend");
     private static final RawAnimation NONE = ANIMS.looping("null");
     private static final RawAnimation EYES = ANIMS.looping("fhappy");
 
@@ -71,6 +74,13 @@ public class SlimeGirlEntity extends BaseGirlEntity {
 
     public SlimeGirlEntity(EntityType<? extends SlimeGirlEntity> type, Level level) {
         super(type, level);
+    }
+
+    @Override
+    protected void registerGoals() {
+        super.registerGoals();
+        this.goalSelector.removeAllGoals(goal -> goal instanceof WaterAvoidingRandomStrollGoal);
+        this.goalSelector.addGoal(5, new SlimeHopGoal(this));
     }
 
     @Override
@@ -214,12 +224,17 @@ public class SlimeGirlEntity extends BaseGirlEntity {
 
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<SlimeGirlEntity>("movement", 5, test -> {
+        controllers.add(this.withKeyframes(new AnimationController<SlimeGirlEntity>("movement", 5, test -> {
             if (this.getCurrentAction() != Action.NULL) {
                 return test.setAndContinue(NONE);
             }
-            return test.setAndContinue(test.isMoving() ? WALK : IDLE);
-        }));
+            return test.setAndContinue(switch (this.getVariant()) {
+                case HOP_START -> JUMP_START;
+                case HOP_AIR -> JUMP_AIR;
+                case HOP_END -> JUMP_END;
+                default -> test.isMoving() ? WALK : IDLE;
+            });
+        })));
         controllers.add(this.withKeyframes(new AnimationController<SlimeGirlEntity>("action", 2, test -> {
             Action action = this.getCurrentAction();
             AnimTable.Anim anim = ANIMS.get(action);
@@ -239,6 +254,8 @@ public class SlimeGirlEntity extends BaseGirlEntity {
     @Override
     protected void onKeyframe(String event) {
         switch (event) {
+            case "jumpStart" -> this.play(SoundEvents.SLIME_JUMP, 1.0F);
+            case "jumpEndSound" -> this.play(SoundEvents.SLIME_SQUISH, 1.0F);
             case "sexUiOn", "doggystartDone" -> this.meterShow();
             case "bjiMSG11" -> {
                 this.play(SoundEvents.SLIME_SQUISH, 0.5F);

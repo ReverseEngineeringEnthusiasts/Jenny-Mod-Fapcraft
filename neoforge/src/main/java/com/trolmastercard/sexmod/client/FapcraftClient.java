@@ -7,6 +7,7 @@ import com.trolmastercard.sexmod.client.render.CoinGeoModel;
 import com.trolmastercard.sexmod.client.render.EnergyBallRenderer;
 import com.trolmastercard.sexmod.client.render.GalathLayer;
 import com.trolmastercard.sexmod.client.render.GirlRenderer;
+import com.trolmastercard.sexmod.client.render.LunaHookRenderer;
 import com.trolmastercard.sexmod.client.render.GoblinLayer;
 import com.trolmastercard.sexmod.client.scene.ClientScene;
 import com.trolmastercard.sexmod.client.screen.GirlActionScreen;
@@ -86,6 +87,7 @@ public final class FapcraftClient {
 
     private static void registerScreens(RegisterMenuScreensEvent event) {
         event.register(ModMenus.GIRL_EQUIPMENT.get(), GirlEquipmentScreen::new);
+        event.register(ModMenus.LUNA_EQUIPMENT.get(), GirlEquipmentScreen::new);
     }
 
     private static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
@@ -121,5 +123,6 @@ public final class FapcraftClient {
             return renderer;
         });
         event.registerEntityRenderer(ModEntities.ENERGY_BALL.get(), EnergyBallRenderer::new);
+        event.registerEntityRenderer(ModEntities.LUNA_HOOK.get(), LunaHookRenderer::new);
     }
 }

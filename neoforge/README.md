@@ -73,9 +73,9 @@ At a glance (December 2026):
 | Jenny | Done |
 | Ellie | Done |
 | Bia | Done |
-| Slime girl | Done, scenes from her menu (pregnancy, wild slimes and hopping not ported) |
+| Slime girl | Done, scenes from her menu; hops around in swamps |
 | Bee | Done, scene from her menu, and in forests |
-| Luna | Done, scenes from her menu (her idle fishing not ported) |
+| Luna | Done, scenes from her menu; goes fishing on her own |
 | Allie | Done, summoned with her lamp (found in chests) |
 | Galath | Done without scenes: wild boss, peace after the fight, coin, riding; appears in place of a Nether monster |
 | Goblins | Done without scenes: theft and chase, carrying and throwing, the queen and her lair |
@@ -124,8 +124,8 @@ Ported:
 - Slime girl (`sexmod:slime_girl`): entity, spawn egg, renderer (the slime bed of her rig shows
   only during doggy), and a menu with blowjob, doggy (on her slime bed, starting once the partner
   comes within a block) and strip/dress up. 1.12.2 had no menu and locked in any player who came
-  close; walking near her does nothing here. Not ported yet: her pregnancy and the wild slime it
-  produces, her hopping (she walks), swamp spawning. As in 1.12.2 she has no lines, no companion
+  close; walking near her does nothing here. She gets around by
+  hopping and spawns in swamps. Her pregnancy is left out (`CONTENT-EXCLUSIONS.md`). As in 1.12.2 she has no lines, no companion
   commands and no name tag.
 - Bee (`sexmod:bee`): a flying girl with a spawn egg and her one scene from the menu. Afterwards
   she takes to the partner half the time (hearts) and becomes tame: a tame bee carries a
@@ -136,8 +136,9 @@ Ported:
   death sounds, creepers keeping away from her, and her scenes at the 1.12.2 fish prices: sex
   (3 raw cod; she eats the fish, then leads the partner to the nearest bed, sits at its edge and
   starts once the partner stands within 1.25 blocks for 25 ticks), touch boobs (2 raw salmon,
-  with its two slow variants) and a free head pat. Not ported yet: her idle fishing (hook
-  entity, rod, rod slot, eating or throwing away the catch).
+  with its two slow variants) and a free head pat. Left alone near
+  water she fishes: she eats what is edible and throws the rest away. Her equipment menu has a
+  slot for her rod, whose Lure and Luck of the Sea count.
 - Allie (`sexmod:allie`) and her lamp (`sexmod:allies_lamp`, in the Tools tab, drawn with its
   GeckoLib model and rub animation): holding use on the lamp for 95 ticks summons her two
   blocks ahead, using one of the lamp's three wishes. She introduces herself (the long version
@@ -173,7 +174,7 @@ Ported:
 - Drops: Jenny, Ellie, Bia and the slime girl drop what they did in 1.12.2; Galath drops leather
   (she had no loot table).
 - Tests: `SceneTimingsTest`, `LegacyGeckoAssetsTest` (GeckoLib 5 bakes Jenny's and Ellie's
-  files) and 108 GameTests covering scene flow, hijacking by other players, range, unknown options,
+  files) and 112 GameTests covering scene flow, hijacking by other players, range, unknown options,
   owners, prices, the sneak/jump loop rules, every companion command and its refusals, the
   equipment slot rules, downed/revive, regeneration and a fight, and Ellie's options by
   outfit, the carry loop and its variants, dress up, refusals during a scene, no bed, and both
@@ -237,7 +238,6 @@ Not ported yet, or known problems:
   players. There is no CI for the port, so build and test it by hand before merging.
 - Player skin tinting is approximated: the rig parts that sampled the skin's unused corner
   use the mod's skin and blush tones from `textures/entity/partner_tint.png`.
-- The horny potion.
 - The horny potion for players, the custom model commands, custom
   models and the guide book.
 

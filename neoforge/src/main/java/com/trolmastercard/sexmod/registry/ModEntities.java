@@ -12,6 +12,7 @@ import com.trolmastercard.sexmod.entity.GoblinEntity;
 import com.trolmastercard.sexmod.entity.JennyEntity;
 import com.trolmastercard.sexmod.entity.KoboldEntity;
 import com.trolmastercard.sexmod.entity.LunaEntity;
+import com.trolmastercard.sexmod.entity.LunaHookEntity;
 import com.trolmastercard.sexmod.entity.SlimeGirlEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -65,6 +66,10 @@ public final class ModEntities {
     public static final DeferredHolder<EntityType<?>, EntityType<EnergyBallEntity>> ENERGY_BALL = ENTITIES.registerEntityType(
             "energy_ball", EnergyBallEntity::new, MobCategory.MISC,
             builder -> builder.sized(0.5F, 0.5F).clientTrackingRange(8).updateInterval(1).noSave().fireImmune());
+
+    public static final DeferredHolder<EntityType<?>, EntityType<LunaHookEntity>> LUNA_HOOK = ENTITIES.registerEntityType(
+            "luna_hook", LunaHookEntity::new, MobCategory.MISC,
+            builder -> builder.sized(0.25F, 0.25F).clientTrackingRange(4).updateInterval(1).noSave());
 
     // 1.12.2: setSize(0.5F, 0.99F), eye height 0.75.
     public static final DeferredHolder<EntityType<?>, EntityType<GoblinEntity>> GOBLIN = ENTITIES.registerEntityType(

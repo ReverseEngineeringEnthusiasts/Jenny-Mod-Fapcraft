@@ -44,6 +44,7 @@ Content that fails (2) or (3) is **excluded**. Where it is unclear, it is marked
 | Goblin | Any goblin scene: the player form's `anal` and `paizuri` | Not ported: goblins have no scenes |
 | Bee | Wild bee chases the nearest player, locks them and starts a scene | Redesigned: opt-in |
 | Slime girl | Scene starts when a player comes within 1 block; player locked; self-started doggy waits for a locked player | Redesigned: opt-in |
+| Slime girl | Pregnancy after a scene: she bears a slime that grows into a new slime girl with scenes | Excluded, as for the kobold egg |
 | Ellie, slime girl, Bee | Horny potion used on an NPC girl makes her start sex (dosing) | Excluded (the player transformation is a separate system) |
 | Kobold | Mating press rewards an egg that hatches, 10 minutes later, into a new kobold with the full scene menu | Excluded: no kobold scenes and no player-fathered eggs (decided December 2026) |
 | Kobold | Any kobold scene | Excluded with the above |
@@ -250,6 +251,14 @@ in `WAITDOGGY` for a nearby player to be locked in. She has no menu at all.
 
 **What the port does.** Gives her a menu with the blowjob and doggy options. Walking near her
 does nothing. GameTests check that.
+
+## Slime girl: pregnancy excluded
+
+**What (1.12.2).** Finishing a scene made her pregnant. She then bore a `WildSlimeEntity`, which
+after 8,400 ticks became a new slime girl with the same scenes.
+
+**Why.** Player-fathered offspring that grows up into a sexual character, which the rule on
+kobold eggs already excludes. New slime girls come from natural spawning in swamps instead.
 
 ## Horny potion used on NPC girls: excluded
 

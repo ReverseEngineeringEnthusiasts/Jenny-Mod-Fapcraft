@@ -434,7 +434,7 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         }
     }
 
-    private void faceTowards(Vec3 spot) {
+    void faceTowards(Vec3 spot) {
         float yaw = (float) (Mth.atan2(spot.z - this.getZ(), spot.x - this.getX()) * (180.0 / Math.PI)) - 90.0F;
         this.setYRot(yaw);
         this.setYBodyRot(yaw);
@@ -596,6 +596,15 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
     /** The player she is drawn on, e.g. a goblin on a shoulder; null for every girl that stands by herself. */
     public @Nullable Player attachedTo() {
         return null;
+    }
+
+    /** What she holds in her other hand (bone {@code offhand}), and its size. */
+    public ItemStack shownOffhandItem() {
+        return ItemStack.EMPTY;
+    }
+
+    public float offhandItemScale() {
+        return 1.0F;
     }
 
     /** What she holds outside of fights. */
