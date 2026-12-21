@@ -19,6 +19,10 @@ cd neoforge
 ./gradlew runClient          # dev client
 ```
 
+To release, set `mod_version` in `gradle.properties`, update `RELEASE_NOTES.md`, and push the tag
+`v<mod_version>`. `.github/workflows/release-port.yml` then builds the jar and publishes it. Update the
+download links in the root README and on the website too.
+
 To look at a scene without playing it, the dev-only `src/dev` source set (never in the jar)
 has a preview hook. Copy a world into `run/saves/<name>`, then:
 

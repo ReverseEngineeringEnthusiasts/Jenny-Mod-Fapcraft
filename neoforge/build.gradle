@@ -225,6 +225,8 @@ tasks.named('processResources', ProcessResources) {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     // The startup banner is shared with the 1.12.2 mod and must ship unchanged (LICENSE, GPLv3 section 7).
     from(rootProject.file('../src/main/resources')) { include 'banner.txt' }
+    // The license, and the README with the attribution its section 7 terms require, travel with the jar.
+    from(rootProject.file('..')) { include 'LICENSE', 'README.md'; into 'META-INF' }
 }
 
 tasks.withType(JavaCompile).configureEach {

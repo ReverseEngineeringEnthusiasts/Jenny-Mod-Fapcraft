@@ -3,8 +3,8 @@
 > [!IMPORTANT]
 > **Feature complete, not play-tested.** Everything planned for the NeoForge 26.1.2 port in
 > [`neoforge/`](neoforge/) is in and passes its automated tests, but nobody has played it on a real
-> server yet. There is no download so far: you [build it yourself](#installing-the-port). Expect
-> bugs, and back up any world you care about. If you want something proven, play the
+> server yet. [**Download the alpha**](https://github.com/gsmp-org/fapcraft-gsmp/releases/download/v2.0.0-alpha.1/fapcraft-26.1.2-2.0.0-alpha.1.jar)
+> or see [how to install it](#installing-the-port). Expect bugs, and back up any world you care about. If you want something proven, play the
 > [1.12.2 release](#playing-the-1122-release).
 
 <p align="center">
@@ -78,17 +78,21 @@ lists every item, where it is in the 1.12.2 source and why, for anyone handling 
 
 ## Installing the port
 
-There is no release yet. You need Java 25 to build the jar:
+1. Install [NeoForge](https://neoforged.net/) 26.1.2.130 or later for Minecraft 26.1.2.
+2. Download [fapcraft-26.1.2-2.0.0-alpha.1.jar](https://github.com/gsmp-org/fapcraft-gsmp/releases/download/v2.0.0-alpha.1/fapcraft-26.1.2-2.0.0-alpha.1.jar)
+   and put it in the `mods` folder. All versions, with checksums, are on the
+   [releases page](https://github.com/gsmp-org/fapcraft-gsmp/releases).
+3. Add [GeckoLib](https://github.com/bernie-g/geckolib) 5.5.3 or later for NeoForge 26.1.2.
+
+A server needs both files too.
+
+To build the jar yourself you need Java 25:
 
 ```bash
 git clone https://github.com/gsmp-org/fapcraft-gsmp
 cd fapcraft-gsmp/neoforge
 ./gradlew build              # the jar lands in build/libs/
 ```
-
-Then install NeoForge for Minecraft 26.1.2 and put the jar in the `mods` folder together with
-[GeckoLib](https://github.com/bernie-g/geckolib) 5.5.3 or later for NeoForge 26.1.2. A server needs
-both files too.
 
 For development:
 
@@ -145,7 +149,7 @@ Known issues and open points:
 - Everything was tested on a GameTest server and in a single-player dev client. Nobody has played it
   on a multiplayer server yet, and nobody has heard the sounds (the build machine has no audio).
 - Custom parts on Allie and Galath are gone after they leave, because each call creates them anew.
-- The repository's release workflow builds only the 1.12.2 jar. The port is built and tested by hand.
+- Some in-game tests fail now and then because tests that run side by side get in each other's way.
 
 [`neoforge/README.md`](neoforge/README.md) has the details: what is ported, how it was checked and
 what is still open.
