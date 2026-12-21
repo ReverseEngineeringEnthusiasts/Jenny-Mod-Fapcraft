@@ -1,0 +1,15 @@
+{
+  "type": "sexmod:girl_house",
+  "biomes": "#sexmod:has_structure/luna_house",
+  "spawn_overrides": {},
+  "step": "surface_structures",
+  "template": "sexmod:luna",
+  "girl": "sexmod:luna",
+  "girl_position": [
+    1.33,
+    1,
+    6.09
+  ],
+  "max_height_difference": 0,
+  "on_water": true
+}

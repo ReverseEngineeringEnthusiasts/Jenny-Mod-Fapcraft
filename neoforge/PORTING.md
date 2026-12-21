@@ -294,9 +294,21 @@ animation (not ported: 1.12.2 faked the item use count), the run animation thres
      a faster walk, no slurs in what they say, the tribe gives up a tree or tunnel nobody can reach.
    - Preview with `-Psexmod.devScene=kobold-tour`. Entities spawned right after login can be unloaded
      and loaded again as new objects: look them up each tick.
-3. Items, the sex fire block, the horny potion (it skips payment), world generation
-   (`docs/systems/worldgen-config.md`; the old `.nbt` structures are in the 1.12.2 assets),
-   commands (`docs/systems/commands.md`) and the `sexmod.json` config.
+3. World: done.
+   - `GirlHouseStructure` (type `sexmod:girl_house`) is one structure per girl in
+     `data/sexmod/worldgen/structure`, each with its own `structure_set`, because Bia's birch
+     forests are too rare for a shared grid. Spacing roughly follows 1.12.2's distances (62 and 156
+     **chunks**, not blocks as `docs/` says). The template's lowest layer replaces the ground.
+   - `GirlHousePiece` ignores the entities saved in the templates and spawns the girl itself.
+   - `NaturalSpawns`: girls are persistent and do not count for the mob cap, so the slime girl and
+     Bee only appear 96 blocks away from the next of their kind. Galath replaces a naturally
+     spawned wither skeleton or blaze once per 1000 blocks (`galath_sightings` saved data).
+   - `ModConfig.WORLD_GENERATION` turns off houses, lairs and wild tribes. `shouldLoadOtherSkins`
+     is not ported; `allowFlying` belongs to the player forms.
+   - Skipped: the winchester (no logic in 1.12.2), the secret map (only a name), the
+     non-spreading fire (nothing in the port uses it), `/futa` and the developer commands.
+   - Preview with `-Psexmod.devScene=house-tour`. Worldgen tests can run a real
+     `NoiseBasedChunkGenerator` in the flat GameTest world, in parallel (`WorldGameTests.places`).
 4. Player-girl forms, the NPC editor wand and custom models (`docs/systems/custom-models.md`),
    and the guide book.
 

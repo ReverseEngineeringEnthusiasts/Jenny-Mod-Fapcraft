@@ -1,5 +1,6 @@
 package com.trolmastercard.sexmod.world;
 
+import com.trolmastercard.sexmod.ModConfig;
 import com.trolmastercard.sexmod.tribe.Tribes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -17,6 +18,9 @@ public class KoboldTribeFeature extends Feature<NoneFeatureConfiguration> {
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
         BlockPos pos = context.origin();
+        if (!ModConfig.WORLD_GENERATION.get()) {
+            return false;
+        }
         if (!context.level().getFluidState(pos.below()).isEmpty() || !context.level().getBlockState(pos).getCollisionShape(context.level(), pos).isEmpty()) {
             return false;
         }

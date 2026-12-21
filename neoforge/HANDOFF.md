@@ -1,11 +1,11 @@
 # Handoff: where the port stands and how to continue
 
-Last updated: 2026-12-21, after the kobolds.
+Last updated: 2026-12-21, after the world milestone.
 
 ## State
 
 - Branch `claude/great-cori-m3qb8z`.
-- `./gradlew build runGameTestServer` reports "All 100 required tests passed" (99 mod GameTests +
+- `./gradlew build runGameTestServer` reports "All 109 required tests passed" (108 mod GameTests +
   1 external).
 - Ported girls: Jenny, Ellie, Bia, the slime girl (`sexmod:slime_girl`), Bee (`sexmod:bee`),
   Luna (`sexmod:luna`). Each has a spawn egg in the Spawn Eggs tab. Allie (`sexmod:allie`) is
@@ -59,8 +59,7 @@ character:
 
 1. **Goblins**: done.
 2. **Kobold tribes**: done.
-3. **World**: girl houses, natural spawns (slime girl in swamps, Bee in forests, Galath in place of
-   some wither skeletons and blazes), the config, commands and the remaining items.
+3. **World**: done.
 4. **Gaps**: Luna's fishing, the slime girl's hopping.
 5. **Player forms**, custom models, the NPC editor wand and the guide book.
 
@@ -71,7 +70,7 @@ when asked.
 
 ## Known open points
 
-- Galath: no natural spawning yet. She keeps the diamonds if the player walks off before she hands
+- Galath: she keeps the diamonds if the player walks off before she hands
   over the coin. 1.12.2 built an obsidian raft when she was knocked out over water; she floats up.
 - Allie: she has no player form. Her `turnPartner` values were checked in the
   preview (deepthroat 180/30, reverse cowgirl now 180/20); the shrink speed (0.03 per tick;
@@ -84,8 +83,8 @@ when asked.
 
 - Slime girl, not ported: her pregnancy, the wild slime it produces and its growing up into a
   new slime girl, and her hopping (she walks with the player-form walk animation).
-- Natural spawns: none yet, for any girl (1.12.2 spawned the slime girl in swamps and Bee in
-  forests). There is no world generation.
+- Girl houses were built in tests and the preview, and their places were searched with the real
+  overworld generator, but nobody has walked to one in a generated world.
 - Bee: 1.12.2 ran a coin flip after the scene and kept the flag. The port does the same. A tame
   bee cannot become wild again.
 - Bia's `BED_EDGE_ALONG` poses need the bed to continue past the block she lies on. That is an

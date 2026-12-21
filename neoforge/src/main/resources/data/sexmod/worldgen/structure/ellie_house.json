@@ -1,0 +1,14 @@
+{
+  "type": "sexmod:girl_house",
+  "biomes": "#sexmod:has_structure/ellie_house",
+  "spawn_overrides": {},
+  "step": "surface_structures",
+  "template": "sexmod:ellie",
+  "girl": "sexmod:ellie",
+  "girl_position": [
+    17.45,
+    9,
+    10.08
+  ],
+  "max_height_difference": 9
+}

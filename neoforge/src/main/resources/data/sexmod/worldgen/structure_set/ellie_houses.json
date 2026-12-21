@@ -1,0 +1,14 @@
+{
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 481524153,
+    "spacing": 14,
+    "separation": 7
+  },
+  "structures": [
+    {
+      "structure": "sexmod:ellie_house",
+      "weight": 1
+    }
+  ]
+}

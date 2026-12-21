@@ -74,14 +74,15 @@ At a glance (December 2026):
 | Ellie | Done |
 | Bia | Done |
 | Slime girl | Done, scenes from her menu (pregnancy, wild slimes and hopping not ported) |
-| Bee | Done, scene from her menu (natural spawning not ported) |
+| Bee | Done, scene from her menu, and in forests |
 | Luna | Done, scenes from her menu (her idle fishing not ported) |
 | Allie | Done, summoned with her lamp (found in chests) |
-| Galath | Done without scenes: wild boss, peace after the fight, coin, riding (no natural spawning yet) |
+| Galath | Done without scenes: wild boss, peace after the fight, coin, riding; appears in place of a Nether monster |
 | Goblins | Done without scenes: theft and chase, carrying and throwing, the queen and her lair |
 | Kobold tribes | Done without scenes and eggs: claiming, the Dragon Staff, felling, digging, fights, camps and beds |
 | Manglelie, forced scenes, horny potion on NPC girls | Not ported on purpose |
-| The remaining items, commands (5), world generation, natural spawns, `sexmod.json` config, player forms, custom models, guide book | Not started |
+| World | Done: girl houses, goblin lairs, kobold tribes, natural spawns, `config/sexmod-common.toml`, monsters that hunt owned kobolds |
+| Horny potion for players, custom model commands (3), player forms, custom models, guide book | Not started |
 
 Size (before Bia, slime girl and Bee): the port was 43 Java files (about 6,000 lines) against 351 files (about 69,000 lines) of
 decompiled 1.12.2 code. About 47 1.12.2 packets, many of them trusting the client, are
@@ -172,7 +173,7 @@ Ported:
 - Drops: Jenny, Ellie, Bia and the slime girl drop what they did in 1.12.2; Galath drops leather
   (she had no loot table).
 - Tests: `SceneTimingsTest`, `LegacyGeckoAssetsTest` (GeckoLib 5 bakes Jenny's and Ellie's
-  files) and 99 GameTests covering scene flow, hijacking by other players, range, unknown options,
+  files) and 108 GameTests covering scene flow, hijacking by other players, range, unknown options,
   owners, prices, the sneak/jump loop rules, every companion command and its refusals, the
   equipment slot rules, downed/revive, regeneration and a fight, and Ellie's options by
   outfit, the carry loop and its variants, dress up, refusals during a scene, no bed, and both
@@ -237,7 +238,7 @@ Not ported yet, or known problems:
 - Player skin tinting is approximated: the rig parts that sampled the skin's unused corner
   use the mod's skin and blush tones from `textures/entity/partner_tint.png`.
 - The horny potion.
-- The remaining items, girl houses, natural spawns, the other commands, custom
+- The horny potion for players, the custom model commands, custom
   models and the guide book.
 
 Left out on purpose: `CONTENT-EXCLUSIONS.md` lists the 1.12.2 content the port does not carry

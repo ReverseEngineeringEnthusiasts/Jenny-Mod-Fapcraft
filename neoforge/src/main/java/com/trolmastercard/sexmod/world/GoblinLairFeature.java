@@ -1,6 +1,7 @@
 package com.trolmastercard.sexmod.world;
 
 import com.trolmastercard.sexmod.Fapcraft;
+import com.trolmastercard.sexmod.ModConfig;
 import com.trolmastercard.sexmod.entity.GoblinEntity;
 import com.trolmastercard.sexmod.registry.ModEntities;
 import net.minecraft.core.BlockPos;
@@ -42,6 +43,9 @@ public class GoblinLairFeature extends Feature<NoneFeatureConfiguration> {
     /** The feature is placed at a chunk's corner; the room stays inside the chunk. */
     @Override
     public boolean place(FeaturePlaceContext<NoneFeatureConfiguration> context) {
+        if (!ModConfig.WORLD_GENERATION.get()) {
+            return false;
+        }
         BlockPos corner = context.origin().offset(3, 0, 3);
         Rotation rotation = findOpening(context.level(), corner);
         return rotation != null && build(context.level(), corner, rotation, context.random());
