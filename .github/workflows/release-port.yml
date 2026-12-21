@@ -51,6 +51,12 @@ jobs:
         run: |
           pre=""
           case "$GITHUB_REF_NAME" in *-*) pre="--prerelease" ;; esac
-          gh release create "$GITHUB_REF_NAME" build/libs/*.jar build/libs/*.sha256 \
-            --verify-tag $pre --title "Fapcraft ${GITHUB_REF_NAME#v} for NeoForge 26.1.2" \
-            --notes-file RELEASE_NOTES.md
+          # The release may have been made by hand, which also creates the tag.
+          if ! gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --verify-tag $pre \
+              --title "Fapcraft ${GITHUB_REF_NAME#v} for NeoForge 26.1.2" --notes-file RELEASE_NOTES.md
+          fi
+          # Never replace a jar that people may already have downloaded.
+          if [ "$(gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets | length')" = 0 ]; then
+            gh release upload "$GITHUB_REF_NAME" build/libs/*.jar build/libs/*.sha256
+          fi
