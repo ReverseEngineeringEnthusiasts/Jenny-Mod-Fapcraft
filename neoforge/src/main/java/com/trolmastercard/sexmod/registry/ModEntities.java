@@ -6,6 +6,8 @@ import com.trolmastercard.sexmod.entity.BaseGirlEntity;
 import com.trolmastercard.sexmod.entity.BeeGirlEntity;
 import com.trolmastercard.sexmod.entity.BiaEntity;
 import com.trolmastercard.sexmod.entity.EllieEntity;
+import com.trolmastercard.sexmod.entity.EnergyBallEntity;
+import com.trolmastercard.sexmod.entity.GalathEntity;
 import com.trolmastercard.sexmod.entity.JennyEntity;
 import com.trolmastercard.sexmod.entity.LunaEntity;
 import com.trolmastercard.sexmod.entity.SlimeGirlEntity;
@@ -53,6 +55,15 @@ public final class ModEntities {
             "allie", AllieEntity::new, MobCategory.MISC,
             builder -> builder.sized(0.49F, 1.95F).eyeHeight(1.64F).clientTrackingRange(10).noSave());
 
+    // 1.12.2: the shared girl size, eye height 1.9. Fire immune as her 1.12.2 damage rules had it.
+    public static final DeferredHolder<EntityType<?>, EntityType<GalathEntity>> GALATH = ENTITIES.registerEntityType(
+            "galath", GalathEntity::new, MobCategory.MONSTER,
+            builder -> builder.sized(0.49F, 1.95F).eyeHeight(1.9F).clientTrackingRange(10).fireImmune());
+
+    public static final DeferredHolder<EntityType<?>, EntityType<EnergyBallEntity>> ENERGY_BALL = ENTITIES.registerEntityType(
+            "energy_ball", EnergyBallEntity::new, MobCategory.MISC,
+            builder -> builder.sized(0.5F, 0.5F).clientTrackingRange(8).updateInterval(1).noSave().fireImmune());
+
     private ModEntities() {
     }
 
@@ -63,6 +74,7 @@ public final class ModEntities {
         event.put(SLIME_GIRL.get(), BaseGirlEntity.createAttributes().build());
         event.put(BEE.get(), BeeGirlEntity.createBeeAttributes().build());
         event.put(LUNA.get(), BaseGirlEntity.createAttributes().build());
+        event.put(GALATH.get(), GalathEntity.createGalathAttributes().build());
         event.put(ALLIE.get(), BaseGirlEntity.createAttributes().build());
     }
 }

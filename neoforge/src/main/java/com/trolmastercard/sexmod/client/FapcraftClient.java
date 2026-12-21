@@ -3,13 +3,18 @@ package com.trolmastercard.sexmod.client;
 import com.trolmastercard.sexmod.Fapcraft;
 import com.trolmastercard.sexmod.client.render.ArmorBones;
 import com.trolmastercard.sexmod.client.render.GirlGeoModel;
+import com.trolmastercard.sexmod.client.render.CoinGeoModel;
+import com.trolmastercard.sexmod.client.render.EnergyBallRenderer;
+import com.trolmastercard.sexmod.client.render.GalathLayer;
 import com.trolmastercard.sexmod.client.render.GirlRenderer;
 import com.trolmastercard.sexmod.client.scene.ClientScene;
 import com.trolmastercard.sexmod.client.screen.GirlActionScreen;
 import com.trolmastercard.sexmod.client.screen.GirlEquipmentScreen;
 import com.trolmastercard.sexmod.entity.BaseGirlEntity;
 import com.trolmastercard.sexmod.client.render.LampGeoModel;
+import com.trolmastercard.sexmod.entity.GalathEntity;
 import com.trolmastercard.sexmod.item.AlliesLampItem;
+import com.trolmastercard.sexmod.item.GalathCoinItem;
 import com.trolmastercard.sexmod.registry.ModEntities;
 import com.geckolib.animatable.client.GeoRenderProvider;
 import com.geckolib.renderer.GeoItemRenderer;
@@ -29,21 +34,30 @@ public final class FapcraftClient {
         modBus.addListener(FapcraftClient::registerScreens);
         ClientScene.register(modBus);
         BaseGirlEntity.openActionScreen = girl -> Minecraft.getInstance().setScreen(new GirlActionScreen(girl));
-        AlliesLampItem.renderProvider = new GeoRenderProvider() {
-            private GeoItemRenderer<AlliesLampItem> renderer;
+        AlliesLampItem.renderProvider = itemRenderer(LampGeoModel::new);
+        AlliesLampItem.rubbing = () -> isUsing(AlliesLampItem.class);
+        GalathCoinItem.renderProvider = itemRenderer(CoinGeoModel::new);
+        GalathCoinItem.calling = () -> isUsing(GalathCoinItem.class);
+    }
+
+    private static <I extends net.minecraft.world.item.Item & com.geckolib.animatable.GeoAnimatable> GeoRenderProvider itemRenderer(
+            java.util.function.Supplier<com.geckolib.model.GeoModel<I>> model) {
+        return new GeoRenderProvider() {
+            private GeoItemRenderer<I> renderer;
 
             @Override
             public GeoItemRenderer<?> getGeoItemRenderer() {
                 if (this.renderer == null) {
-                    this.renderer = new GeoItemRenderer<>(new LampGeoModel());
+                    this.renderer = new GeoItemRenderer<>(model.get());
                 }
                 return this.renderer;
             }
         };
-        AlliesLampItem.rubbing = () -> {
-            var player = Minecraft.getInstance().player;
-            return player != null && player.isUsingItem() && player.getUseItem().getItem() instanceof AlliesLampItem;
-        };
+    }
+
+    private static boolean isUsing(Class<? extends net.minecraft.world.item.Item> item) {
+        var player = Minecraft.getInstance().player;
+        return player != null && player.isUsingItem() && item.isInstance(player.getUseItem().getItem());
     }
 
     private static void registerScreens(RegisterMenuScreensEvent event) {
@@ -66,5 +80,11 @@ public final class FapcraftClient {
         // 1.12.2: outfit 1 (armored.geo) dressed, allie.geo nude; she never wears armor.
         event.registerEntityRenderer(ModEntities.ALLIE.get(),
                 context -> new GirlRenderer<>(context, "allie", new GirlGeoModel<>("allie", "armored", "allie"), ArmorBones.NONE));
+        event.registerEntityRenderer(ModEntities.GALATH.get(), context -> {
+            GirlRenderer<GalathEntity> renderer = new GirlRenderer<>(context, "galath", new GirlGeoModel<>("galath", "galath", "galath"), ArmorBones.NONE);
+            renderer.addLayer(GalathLayer::new);
+            return renderer;
+        });
+        event.registerEntityRenderer(ModEntities.ENERGY_BALL.get(), EnergyBallRenderer::new);
     }
 }

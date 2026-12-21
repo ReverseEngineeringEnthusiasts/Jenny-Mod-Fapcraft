@@ -1,12 +1,12 @@
 # Handoff: where the port stands and how to continue
 
-Last updated: 2026-12-14, after porting Luna and Allie and checking every girl in the preview.
+Last updated: 2026-12-21, after chest loot and Galath.
 
 ## State
 
-- Branch `claude/pensive-albattani-698d3f` (the earlier work was merged to `master` in #6).
-- `./gradlew build` passes, and `./gradlew runGameTestServer` reports "All 60 required tests
-  passed" (59 mod GameTests + 1 external).
+- Branch `claude/great-cori-m3qb8z`.
+- `./gradlew build runGameTestServer` reports "All 74 required tests passed" (73 mod GameTests +
+  1 external).
 - Ported girls: Jenny, Ellie, Bia, the slime girl (`sexmod:slime_girl`), Bee (`sexmod:bee`),
   Luna (`sexmod:luna`). Each has a spawn egg in the Spawn Eggs tab. Allie (`sexmod:allie`) is
   summoned with her lamp (`sexmod:allies_lamp`, Tools tab), as in 1.12.2.
@@ -15,23 +15,14 @@ Last updated: 2026-12-14, after porting Luna and Allie and checking every girl i
   way; Jenny's doggy now walks to a bed first (it started in place). The preview hook gained
   `devGirl` for every girl, multi-step options (`talk>anal`), shot/camera/faster ticks, and the
   `fly` and `tame` modes (`PORTING.md`, "How to check things").
-- Not ported, waiting for the owner (see "Decisions needed" below): the kobold scenes, the
-  goblin thief's offer, Galath's taming and her tamed scenes. Nothing of the Kobold tribes,
-  Goblin or Galath is ported yet, not even their non-sexual parts.
+- Galath (`sexmod:galath`) is a wild boss with a coin and no scenes.
+- Not started: goblins, kobold tribes, and everything under "What is left" below.
 
-## Decisions needed from the owner
+## Decisions made (December 2026)
 
-1. **Kobolds** (`CONTENT-EXCLUSIONS.md`, Kobold rows): the mating press rewards an egg that
-   hatches 10 minutes later into a new kobold that already offers the full scene menu to the
-   player who fathered it. Options: port the scenes without the egg; keep eggs but make the
-   hatched kobold non-sexual (or drop eggs); or leave kobold scenes out. Their size also still
-   has to be checked in the preview before any scene is ported.
-2. **Goblin thief**: a caught thief offers sex instead of returning the item. Port it as an
-   opt-in menu choice, or leave it out? The queen's ambush stays excluded either way, so
-   without this the goblins have no scenes at all.
-3. **Galath**: 1.12.2 made the player her master by defeating and "corrupting" her (excluded).
-   She needs a new way to be befriended before any tamed content, and her tamed `anal` scene
-   (it plays the `corrupt_*` animations) needs a decision too.
+Kobolds are ported without scenes and without player-fathered eggs. A caught goblin thief only gives
+the item back. Galath is befriended with a gift after the fight and has no scenes. Details in
+`CONTENT-EXCLUSIONS.md`.
 
 ## Prompt for the next Claude Code session
 
@@ -58,28 +49,19 @@ Follow the rules in `CLAUDE.md`:
 - Keep `neoforge/README.md` and `neoforge/PORTING.md` current at each milestone.
 
 Content rule: port only scenes the player picks from a menu, between willing adults who can
-stop. Leave out everything `CONTENT-EXCLUSIONS.md` excludes. Do not port the entries marked
-"needs a decision" until the owner decides. Record anything new you leave out or redesign in
+stop. Leave out everything `CONTENT-EXCLUSIONS.md` excludes. Record anything new you leave out or redesign in
 `CONTENT-EXCLUSIONS.md`.
 
-The previous session ported Luna and Allie and checked every ported girl in the preview.
-What is left needs the owner's decisions (`neoforge/HANDOFF.md`, "Decisions needed"). Ask the
-owner about them first if they have not answered yet. Then, in this order:
+What is left, in this order, one commit per milestone, with GameTests and a preview of each new
+character:
 
-1. **Non-sexual parts that need no decision**, one commit each, with GameTests:
-   - Galath as a wild boss: her flight AI and attacks (`GalathFlightData` without `RAPE`), her
-     coin item and loot, without the pounce, the knock-out "corrupt" scene or Manglelie.
-   - Goblins without scenes: the thief stealing and running, being caught and giving the item
-     back, the lair worldgen without the queen's ambush.
-   - Allie's lamp in chest loot (mineshaft, desert pyramid, dungeon, woodland mansion, weight 5).
-2. **The characters the owner has decided on**, following the per-girl pattern in `PORTING.md`
-   (`AnimTable`, `nextAfter`, `<Name>GameTests`, spawn egg, `ModEntities`, `FapcraftClient`,
-   `ArmorBones`, `LegacyGeckoAssetsTest.PORTED`, lang keys). Check kobolds and goblins read as
-   adults in the preview (`-Psexmod.devGirl=<id>`) before porting any of their scenes.
-3. **Preview** each new character as `README.md` describes for the others, and record what you
-   checked. Still unchecked from the last pass: sounds, Luna's head pat and walk/run switch,
-   Allie's rich wish, lamp in hand and shrinking, Bia's head pat, the slime girl's blowjob and
-   the Bee's chest close up.
+1. **Goblins** without scenes: the theft, the chase, giving the item back, carrying and throwing,
+   the queen and her lair (world generation, `/locatenearestgoblinlair`).
+2. **Kobold tribes** without scenes: tribe egg, leader, tasks, combat, Dragon Staff.
+3. **World**: girl houses, natural spawns (slime girl in swamps, Bee in forests, Galath in place of
+   some wither skeletons and blazes), the config, commands and the remaining items.
+4. **Gaps**: Luna's fishing, the slime girl's hopping.
+5. **Player forms**, custom models, the NPC editor wand and the guide book.
 
 Commit on the designated branch with the required trailer, and push. Open a pull request only
 when asked.
@@ -88,8 +70,9 @@ when asked.
 
 ## Known open points
 
-- Allie: her lamp is not in chest loot yet (1.12.2: mineshaft, desert pyramid, dungeon, woodland
-  mansion, weight 5). She has no player form. Her `turnPartner` values were checked in the
+- Galath: no natural spawning yet. She keeps the diamonds if the player walks off before she hands
+  over the coin. 1.12.2 built an obsidian raft when she was knocked out over water; she floats up.
+- Allie: she has no player form. Her `turnPartner` values were checked in the
   preview (deepthroat 180/30, reverse cowgirl now 180/20); the shrink speed (0.03 per tick;
   1.12.2 shrank 0.01 per frame) was not. 1.12.2 used a wish even when she panicked over sand; the port does the same.
 

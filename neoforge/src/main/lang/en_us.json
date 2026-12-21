@@ -43,5 +43,19 @@
   "item.sexmod.allies_lamp.wishes": "%s wishes left",
   "item.sexmod.allies_lamp.wish": "%s wish left",
   "item.sexmod.allies_lamp.empty": "The lamp has no wishes left.",
-  "item.sexmod.allies_lamp.busy": "Allie is already here."
+  "item.sexmod.allies_lamp.busy": "Allie is already here.",
+  "entity.sexmod.galath": "Galath",
+  "entity.sexmod.energy_ball": "Energy Ball",
+  "item.sexmod.galath_spawn_egg": "Galath Spawn Egg",
+  "item.sexmod.galath_coin": "Galath's Coin",
+  "item.sexmod.galath_coin.use": "Hold use to call her. Use it on her to send her away.",
+  "item.sexmod.galath_coin.not_yours": "This coin does not listen to you.",
+  "item.sexmod.galath_coin.busy": "Galath is already here.",
+  "action.names.befriend": "Make peace",
+  "action.names.ride": "Fly with her",
+  "action.names.dismiss": "Send away",
+  "message.sexmod.galath_hostile": "Galath is not in the mood to talk.",
+  "message.sexmod.galath_ride": "Jump: boost  -  Sneak: get off",
+  "galath.dialogue.yield": "Alright, alright.. you win. I won't bother you again.",
+  "galath.dialogue.coin": "Galath gives you her coin: \"Not many beat me and stay kind. Hold this when you want company.\""
 }

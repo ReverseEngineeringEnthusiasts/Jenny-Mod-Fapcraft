@@ -116,6 +116,7 @@ neoForge.ideSyncTask generateModMetadata
 //   geo/<girl>/*.geo.json              -> assets/sexmod/geckolib/models/<girl>/
 //   animations/<girl>/*.animation.json -> assets/sexmod/geckolib/animations/<girl>/
 //                                         ("relative_to" objects become strings for GeckoLib 5)
+//                                         (without the animations CONTENT-EXCLUSIONS.md excludes)
 //   lang/*.lang                        -> assets/sexmod/lang/*.json (entity/item keys renamed)
 // Files under src/main/resources win over generated ones; new translations go in
 // src/main/lang/<locale>.json and are merged over the converted .lang entries. Once the 1.12.2 tree is retired,
@@ -141,8 +142,21 @@ abstract class MigrateLegacyAssets extends DefaultTask {
         fs.delete { delete out }
         File base = new File(out, 'assets/sexmod')
 
-        fs.copy { from(new File(src, 'geo')); include '**/*.json'; into(new File(base, 'geckolib/models')) }
-        fs.copy { from(new File(src, 'animations')); include '**/*.json'; into(new File(base, 'geckolib/animations')) }
+        // Content the port leaves out does not ship either (CONTENT-EXCLUSIONS.md, "Assets").
+        def excludedFiles = ['**/manglelie/**', '**/manglelie*', '**/galath_con_mang*', '**/escape_minigame_ui*']
+        def excludedAnimations = [
+                galath: ~/animation\.(shared\.bed_|galath\.(corrupt_|rape|hug_mang|double_holding|pussy_licking|masterbat)).*/,
+                goblin: ~/animation\.goblin\.(breeding_|paizuri_|nelson_|jump_\d|catch_\dpersonBj).*/,
+        ]
+
+        fs.copy { from(new File(src, 'geo')); include '**/*.json'; exclude excludedFiles; into(new File(base, 'geckolib/models')) }
+        fs.copy { from(new File(src, 'animations')); include '**/*.json'; exclude excludedFiles; into(new File(base, 'geckolib/animations')) }
+        excludedAnimations.each { girl, pattern ->
+            File file = new File(base, "geckolib/animations/$girl/${girl}.animation.json")
+            def json = new groovy.json.JsonSlurper().parse(file, 'UTF-8')
+            json.animations = json.animations.findAll { name, animation -> !pattern.matcher(name).matches() }
+            file.setText(groovy.json.JsonOutput.toJson(json), 'UTF-8')
+        }
         // Bedrock's "relative_to": {"rotation": "entity"} (Allie, Goblin, Galath) is read as a
         // string by GeckoLib 5, which fails on the object; it ignores the value either way.
         new File(base, 'geckolib/animations').eachFileRecurse(groovy.io.FileType.FILES) { File file ->
@@ -152,7 +166,7 @@ abstract class MigrateLegacyAssets extends DefaultTask {
                 file.setText(fixed, 'UTF-8')
             }
         }
-        fs.copy { from(new File(src, 'textures')); exclude '**/*.txt'; into(new File(base, 'textures')) }
+        fs.copy { from(new File(src, 'textures')); exclude '**/*.txt'; exclude excludedFiles; into(new File(base, 'textures')) }
         fs.copy { from(new File(src, 'sounds')); include '**/*.ogg'; into(new File(base, 'sounds')) }
         // 1.12.2 subtitles were bare words with no translations; drop them rather than log errors.
         def sounds = new groovy.json.JsonSlurper().parse(new File(src, 'sounds.json'), 'UTF-8')

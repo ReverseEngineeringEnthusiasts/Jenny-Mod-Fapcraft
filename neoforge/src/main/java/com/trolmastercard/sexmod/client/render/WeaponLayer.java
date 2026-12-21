@@ -29,6 +29,8 @@ import java.util.List;
  */
 public class WeaponLayer<T extends BaseGirlEntity, R extends GeoRenderState> extends BlockAndItemGeoLayer<T, Void, R> {
     private static final String BONE = "weapon";
+    /** Galath's dash: 1.12.2 drew her sword larger and turned 110 degrees. */
+    private static final DataTicket<Boolean> GREATSWORD = DataTicket.create(Fapcraft.MOD_ID + "_weapon_greatsword", Boolean.class);
     private static final DataTicket<Boolean> STAB = DataTicket.create(Fapcraft.MOD_ID + "_weapon_stab", Boolean.class);
 
     public WeaponLayer(EntityRendererProvider.Context context, GeoRenderer<T, Void, R> renderer) {
@@ -54,6 +56,7 @@ public class WeaponLayer<T extends BaseGirlEntity, R extends GeoRenderState> ext
         List<RenderData> contents = this.getRelevantBones(girl, relatedObject, renderState, partialTick);
         if (!contents.isEmpty()) {
             renderState.addGeckolibData(CONTENTS, contents);
+            renderState.addGeckolibData(GREATSWORD, girl.getCurrentAction() == Action.ATTACK_SWORD);
             renderState.addGeckolibData(STAB, girl.getAttackMode() == 1 && girl.getCurrentAction() == Action.ATTACK
                     && Math.floorMod(girl.getAttackCount(), 3) == 0);
         }
@@ -63,7 +66,11 @@ public class WeaponLayer<T extends BaseGirlEntity, R extends GeoRenderState> ext
     protected void submitItemStackRender(PoseStack poseStack, GeoBone bone, ItemStackRenderState itemState, ItemDisplayContext context,
                                          R renderState, SubmitNodeCollector renderTasks, int packedLight) {
         poseStack.pushPose();
-        if (Boolean.TRUE.equals(renderState.getGeckolibData(STAB))) {
+        if (Boolean.TRUE.equals(renderState.getGeckolibData(GREATSWORD))) {
+            poseStack.scale(1.5F, 1.0F, 2.0F);
+            poseStack.translate(0.0F, 0.0F, 0.05F);
+            poseStack.mulPose(Axis.XP.rotationDegrees(110.0F));
+        } else if (Boolean.TRUE.equals(renderState.getGeckolibData(STAB))) {
             poseStack.translate(0.0F, -0.03F, -0.2F);
             poseStack.mulPose(Axis.XP.rotationDegrees(50.0F));
         } else {

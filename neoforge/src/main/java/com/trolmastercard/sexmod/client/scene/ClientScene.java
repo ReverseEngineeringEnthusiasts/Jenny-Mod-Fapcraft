@@ -71,6 +71,7 @@ public final class ClientScene implements SceneFx {
             event.registerAboveAll(Identifier.fromNamespaceAndPath(Fapcraft.MOD_ID, "horny_meter"),
                     (graphics, delta) -> HornyMeter.render(graphics, delta, scene.sneakDown, scene.jumpDown));
             event.registerAboveAll(Identifier.fromNamespaceAndPath(Fapcraft.MOD_ID, "scene_fade"), SceneFade::render);
+            event.registerAboveAll(Identifier.fromNamespaceAndPath(Fapcraft.MOD_ID, "galath_flight"), FlightHud::render);
         });
         NeoForge.EVENT_BUS.addListener(scene::onClientTick);
         NeoForge.EVENT_BUS.addListener(scene::onMovementInput);
@@ -148,8 +149,8 @@ public final class ClientScene implements SceneFx {
 
         BaseGirlEntity sceneGirl = null;
         for (Entity entity : level.entitiesForRendering()) {
-            if (entity instanceof BaseGirlEntity girl && girl.getCurrentAction().hasPlayer) {
-                Player partner = girl.getPartner();
+            if (entity instanceof BaseGirlEntity girl) {
+                Player partner = girl.riggedPlayer();
                 if (partner != null) {
                     this.hiddenPlayers.add(partner.getId());
                 }
@@ -163,7 +164,9 @@ public final class ClientScene implements SceneFx {
             if (HornyMeter.isVisible()) {
                 HornyMeter.hide();
             }
-            ScenePov.clear();
+            if (!this.hiddenPlayers.contains(player.getId())) {
+                ScenePov.clear(); // still in a rig without a scene: riding Galath
+            }
             while (LEAVE_SCENE.consumeClick()) {
                 // a press outside a scene must not leave the next one
             }

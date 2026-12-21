@@ -257,12 +257,19 @@ animation (not ported: 1.12.2 faked the item use count), the run animation thres
      definition at `{"type": "minecraft:special", "model": {"type": "geckolib:geckolib"}}`.
    - Timed item use (the lamp's rub) is vanilla item use: `getUseDuration` and
      `finishUsingItem`, so the server times it.
-2. Goblin (queen, lair, throw), the Kobold tribes (`docs/systems/tribe-system.md`) and Galath,
-   without the content excluded in `CONTENT-EXCLUSIONS.md`. Its "needs a decision" entries
-   (Galath's taming and tamed scenes, the goblin thief's offer) wait for the owner.
+   - Galath (`GalathEntity`) runs her own state machine in `customServerAiStep` instead of
+     `CompanionGoal`. Mock players are creative, so tests give her a target with `setFightTarget`.
+   - A player drawn in a rig outside a scene (riding Galath): override `riggedPlayer()`.
+   - Geometry 1.12.2 built from marker bones (Galath's wings): `GalathLayer` records the markers'
+     poses in one per-bone task and emits quads from them, like `RigCubes`.
+   - Set head and body yaw after `snapTo`, or the client shows her turned to yaw 0.
+   - 26.1 loads every file under `data/<ns>/loot_modifiers/`; there is no index file.
+   - Preview Galath with `-Psexmod.devScene=galath-tour`.
+2. Goblin (queen, lair, throw) and the Kobold tribes (`docs/systems/tribe-system.md`), both without
+   scenes (`CONTENT-EXCLUSIONS.md`).
 3. Items, the sex fire block, the horny potion (it skips payment), world generation
    (`docs/systems/worldgen-config.md`; the old `.nbt` structures are in the 1.12.2 assets),
-   loot, commands (`docs/systems/commands.md`) and the `sexmod.json` config.
+   commands (`docs/systems/commands.md`) and the `sexmod.json` config.
 4. Player-girl forms, the NPC editor wand and custom models (`docs/systems/custom-models.md`),
    and the guide book.
 

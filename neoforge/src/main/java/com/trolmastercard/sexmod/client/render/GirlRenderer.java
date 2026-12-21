@@ -33,6 +33,12 @@ public class GirlRenderer<T extends BaseGirlEntity> extends GeoEntityRenderer<T,
         this.withRenderLayer((com.geckolib.renderer.layer.GeoRenderLayer) new ScaleLayer((com.geckolib.renderer.base.GeoRenderer) this));
     }
 
+    /** Adds a layer of her own, attached raw like the others. */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public void addLayer(java.util.function.Function<com.geckolib.renderer.base.GeoRenderer, com.geckolib.renderer.layer.GeoRenderLayer> layer) {
+        this.withRenderLayer(layer.apply((com.geckolib.renderer.base.GeoRenderer) this));
+    }
+
     @Override
     public void addRenderData(T girl, @Nullable Void relatedObject, LivingEntityRenderState renderState, float partialTick) {
         // GeckoLib mixes GeoRenderState into every EntityRenderState at runtime.

@@ -578,6 +578,11 @@ public abstract class BaseGirlEntity extends PathfinderMob implements GeoEntity 
         return entity instanceof Player player ? player : null;
     }
 
+    /** The player drawn as the {@code steve} body of her rig right now, whose own model is hidden. */
+    public @Nullable Player riggedPlayer() {
+        return this.getCurrentAction().hasPlayer ? this.getPartner() : null;
+    }
+
     public boolean isPartner(Player player) {
         return this.entityData.get(DATA_PARTNER) == player.getId();
     }

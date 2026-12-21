@@ -76,10 +76,11 @@ At a glance (December 2026):
 | Slime girl | Done, scenes from her menu (pregnancy, wild slimes and hopping not ported) |
 | Bee | Done, scene from her menu (natural spawning not ported) |
 | Luna | Done, scenes from her menu (her idle fishing not ported) |
-| Allie | Done, summoned with her lamp (the lamp is not in loot yet) |
-| Kobold tribes, goblins, Galath | Not started; parts need decisions (`CONTENT-EXCLUSIONS.md`) |
+| Allie | Done, summoned with her lamp (found in chests) |
+| Galath | Done without scenes: wild boss, peace after the fight, coin, riding (no natural spawning yet) |
+| Goblins, kobold tribes | Not started; to be ported without scenes (`CONTENT-EXCLUSIONS.md`) |
 | Manglelie, forced scenes, horny potion on NPC girls | Not ported on purpose |
-| Items (12 in 1.12.2), commands (5), world generation, natural spawns, `sexmod.json` config, player forms, custom models, guide book | Not started |
+| The remaining items, commands (5), world generation, natural spawns, `sexmod.json` config, player forms, custom models, guide book | Not started |
 
 Size (before Bia, slime girl and Bee): the port was 43 Java files (about 6,000 lines) against 351 files (about 69,000 lines) of
 decompiled 1.12.2 code. About 47 1.12.2 packets, many of them trusting the client, are
@@ -142,8 +143,21 @@ Ported:
   (1-2 diamonds, gold ingots and emeralds, spawned by the server), deepthroat or reverse cowgirl
   (with its three slow and three fast variants). She leaves once the wish is done, when the
   player leaves the scene, or after a minute without a choice. Over sand she panics and leaves.
+  The lamp turns up in mineshaft, desert pyramid, dungeon and woodland mansion chests (a global
+  loot modifier with the 1.12.2 odds).
+- Galath (`sexmod:galath`): a boss with a red boss bar. She attacks survival players within 20
+  blocks: she keeps changing position in the air, throws two energy balls that call wither skeleton
+  guards (or explode away from her target) and dashes in with a sword. A player can put out the
+  balls in her hands, shoot a flying one, or hit it back into her, which knocks her out of the air.
+  Beaten, she gives in; a gift of three diamonds then gets her coin (`sexmod:galath_coin`). The coin
+  calls her (hold use for four seconds) and sends her away. Tamed, she follows, fights monsters near
+  her master and carries them: look to steer, forward/back/strafe to move, jump to boost (three
+  charges, shown on the HUD). The server moves her from the keys vanilla sends; 1.12.2 let the
+  client send her velocity. No sexual content, see `CONTENT-EXCLUSIONS.md`.
+- Drops: Jenny, Ellie, Bia and the slime girl drop what they did in 1.12.2; Galath drops leather
+  (she had no loot table).
 - Tests: `SceneTimingsTest`, `LegacyGeckoAssetsTest` (GeckoLib 5 bakes Jenny's and Ellie's
-  files) and 59 GameTests covering scene flow, hijacking by other players, range, unknown options,
+  files) and 73 GameTests covering scene flow, hijacking by other players, range, unknown options,
   owners, prices, the sneak/jump loop rules, every companion command and its refusals, the
   equipment slot rules, downed/revive, regeneration and a fight, and Ellie's options by
   outfit, the carry loop and its variants, dress up, refusals during a scene, no bed, and both
@@ -153,7 +167,9 @@ Ported:
   Luna's fish prices, touching with its variants, head pat, no bed, the bed scene and creepers;
   Allie's lamp (summon, wishes used, empty lamp, one Allie at a time), the menu step (summoner
   only, only then), the rich wish, both scenes, sending her away and the sand panic; Jenny's
-  doggy with and without a bed.
+  doggy with and without a bed; Galath's refusals while wild, her sword, balls, guards and knock-out,
+  giving in and making peace, killing her, the coin's owner rules, flying and boosting; chest loot
+  and drops.
 
 Checked by hand: a dev client under Xvfb (software GL) ran the blowjob scene; screenshots
 show the rig, partner skin, hidden real body, first-person view and HUD as intended. The
@@ -187,6 +203,9 @@ The other girls were checked the same way (`-Psexmod.devGirl=<id>`, see `PORTING
   way (now 180 from her heading, pitch 20, like deepthroat's 180/30).
 - Jenny, `doggy`: added the bed search 1.12.2 had (see her entry under "Ported"); before, it
   started wherever she stood, and sneak or jump started it from any distance.
+- Galath, `-Psexmod.devScene=galath-tour` (`GalathPreview`): idle, both attacks with guards, the
+  knock-out with its stars, handing over the coin, the coin in hand, the summon, and a flight with
+  a boost and the HUD. Not checked: riding in first person, and fighting a real survival player.
 Not checked: sounds, the Bee's chest close up (it is a small box under her arm; the rule that it
 shows only while she is tame and idle is 1.12.2's), Luna's walk/run switch and head pat, Allie's
 lamp in hand, her rich wish and her shrinking, Bia's head pat, and the slime girl's blowjob.
@@ -197,7 +216,7 @@ Not ported yet, or known problems:
 - Player skin tinting is approximated: the rig parts that sampled the skin's unused corner
   use the mod's skin and blush tones from `textures/entity/partner_tint.png`.
 - The horny potion.
-- The other girls, the kobold tribes, Galath, items, world generation, commands, custom
+- The goblins, the kobold tribes, the remaining items, world generation, commands, custom
   models and the guide book.
 
 Left out on purpose: `CONTENT-EXCLUSIONS.md` lists the 1.12.2 content the port does not carry
